@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRISM · 우회수출 탐지 시스템</title>
+<style>
+:root{
+  --bg:#f6f6f7; --card:#ffffff; --line:#e6e6e8; --line2:#ededef;
+  --ink:#16181d; --ink2:#5b6068; --ink3:#8a9099;
+  --ink-btn:#16181d; --ink-btn-h:#000;
+  --risk-hi:#c2410c; --risk-mid:#b45309; --risk-watch:#a16207; --risk-ok:#15803d; --risk-ctrl:#9aa0a8;
+  --hi-bg:#fbeae1; --mid-bg:#fbf0dc; --watch-bg:#faf4d8; --ok-bg:#e3f1e7; --ctrl-bg:#eef0f2;
+  --radius:11px; --shadow:0 1px 2px rgba(20,22,28,.04),0 8px 24px rgba(20,22,28,.05);
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+strong,b{font-weight:650} code{font-family:"SFMono-Regular",Consolas,monospace;background:#f0f0f2;padding:1px 6px;border-radius:5px;font-size:.9em}
+.muted{color:var(--ink3);font-weight:400} a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+/* topbar */
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;flex-wrap:wrap;gap:8px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.logo{font-weight:800;letter-spacing:.04em;font-size:21px}
+.brand-sub{color:var(--ink2);font-weight:600;font-size:15px}
+.brand-tag{color:var(--ink3);font-size:13px} .brand-tag strong{color:var(--ink2)}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:18px}
+h1{font-size:23px;margin:.1em 0 .35em;line-height:1.35;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 .5em} h3{font-size:14.5px;margin:0 0 14px;color:var(--ink2);font-weight:650}
+p{margin:.4em 0;color:var(--ink2)}
+/* intro */
+.intro{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;margin-top:24px}
+.flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;min-width:230px}
+.flow li{display:flex;align-items:center;gap:12px;background:#fafafb;border:1px solid var(--line);border-radius:9px;padding:11px 14px;font-size:13.5px;color:var(--ink2);font-weight:550}
+.flow span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink-btn);color:#fff;font-size:12.5px;font-weight:700;flex:none}
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 18px}
+.tab{display:flex;flex-direction:column;gap:2px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;cursor:pointer;transition:.15s;font:inherit;color:var(--ink2)}
+.tab b{font-size:15px;color:var(--ink)} .tab span{font-size:12.5px;color:var(--ink3)}
+.tab:hover{border-color:#d2d4d8;background:#fcfcfd}
+.tab.active{border-color:var(--ink-btn);box-shadow:0 0 0 1px var(--ink-btn) inset}
+.panel{display:none} .panel.active{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* formula box */
+.formula{margin-top:14px;background:#fafafb;border:1px solid var(--line);border-left:3px solid var(--ink-btn);border-radius:8px;padding:12px 16px;font-size:13.5px;color:var(--ink);font-family:"SFMono-Regular",Consolas,monospace;line-height:1.8}
+.formula sub,.formula sup{font-size:.75em}
+/* hypothesis box */
+.hyp-box{background:#fafafb;border:1px solid var(--line);border-left:3px solid var(--risk-watch);border-radius:8px;padding:14px 18px;margin-bottom:14px}
+.hyp-box .hyp-title{font-size:12.5px;font-weight:700;color:var(--risk-watch);margin-bottom:8px;letter-spacing:.02em}
+.hyp-box ul{margin:0;padding-left:18px;color:var(--ink2);font-size:13.5px}
+.hyp-box ul li{margin-bottom:4px}
+/* result badge */
+.res-box{background:#fafafb;border:1px solid var(--line);border-left:3px solid var(--risk-ok);border-radius:8px;padding:14px 18px;margin-bottom:14px}
+.res-box.reject{border-left-color:var(--risk-hi)}
+.res-badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11.5px;font-weight:700;margin-bottom:8px}
+.b-reject{background:var(--hi-bg);color:var(--risk-hi)}
+.b-fail{background:var(--ok-bg);color:var(--risk-ok)}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi .k-label{font-size:12px;color:var(--ink3);font-weight:600;margin-bottom:6px}
+.kpi .k-value{font-size:26px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.kpi .k-sub{font-size:12px;color:var(--ink2);margin-top:5px}
+.kpi.flag-on{border-color:var(--risk-mid);box-shadow:0 0 0 1px var(--risk-mid) inset}
+.kpi.flag-hi{border-color:var(--risk-hi);box-shadow:0 0 0 1px var(--risk-hi) inset}
+.kpi.flag-ok{border-color:var(--risk-ok)}
+/* reg table */
+.reg-table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.reg-table th{background:#fafafb;color:var(--ink2);font-weight:600;padding:10px 14px;border-bottom:2px solid var(--line);text-align:left}
+.reg-table td{padding:10px 14px;border-bottom:1px solid var(--line2)}
+.reg-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.reg-table tr:last-child td{border-bottom:none}
+.sig-star{color:var(--risk-hi);font-weight:700} .sig-dag{color:var(--risk-mid);font-weight:700}
+/* grids */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cap{font-size:12px;color:var(--ink3);margin-top:10px}
+/* DID table */
+.did-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.did-table th,.did-table td{border:1px solid var(--line);padding:9px 12px;text-align:center}
+.did-table th{background:#fafafb;color:var(--ink2);font-weight:600}
+.did-table td.lab{background:#fafafb;font-weight:600;color:var(--ink2);text-align:left}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:8px;font-size:13.5px;background:#fafafb;border:1px solid var(--line)}
+.verdict.sig{background:var(--mid-bg);border-color:#e9c89a}
+/* tables */
+.tablehead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.tablehead h3{margin:0}
+.filterbtns{display:flex;gap:6px;flex-wrap:wrap}
+.fbtn{padding:5px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.fbtn.on{background:var(--ink-btn);color:#fff;border-color:var(--ink-btn)}
+.tablescroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+table.risk-table,table.score-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.risk-table th,.score-table th{position:sticky;top:0;background:#fafafb;z-index:1;text-align:left;padding:10px 14px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--line)}
+.risk-table td,.score-table td{padding:9px 14px;border-bottom:1px solid var(--line2)}
+.risk-table tr:last-child td,.score-table tr:last-child td{border-bottom:none}
+.risk-table tbody tr:hover,.score-table tbody tr:hover{background:#fafafb}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.b-hi{background:var(--hi-bg);color:var(--risk-hi)} .d-hi{background:var(--risk-hi)}
+.b-watch{background:var(--watch-bg);color:var(--risk-watch)} .d-watch{background:var(--risk-watch)}
+.b-ok{background:var(--ok-bg);color:var(--risk-ok)} .d-ok{background:var(--risk-ok)}
+/* case cards */
+.case-card{border-left:4px solid;border-radius:var(--radius);background:var(--card);padding:18px 22px;margin-bottom:14px;box-shadow:var(--shadow)}
+.case-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:10px;font-size:13px}
+.case-note{margin-top:8px;padding:10px 13px;background:#f8f9fa;border-left:3px solid #adb5bd;border-radius:6px;font-size:12.5px;color:var(--ink2)}
+.risk-pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:600;margin-left:8px}
+.pill-hi{background:var(--hi-bg);color:var(--risk-hi)} .pill-ctrl{background:var(--ctrl-bg);color:var(--risk-ctrl)}
+/* interactive sliders */
+.slider-wrap{display:grid;grid-template-columns:90px 1fr 52px 72px;align-items:center;gap:10px 14px;margin:14px 0}
+.sl-label{font-size:13px;font-weight:650;color:var(--ink2)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;outline:none;cursor:pointer;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink-btn);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
+input[type=range].sl-tp::-webkit-slider-thumb{background:#c2410c}
+input[type=range].sl-sv::-webkit-slider-thumb{background:#1d4ed8}
+input[type=range].sl-ej::-webkit-slider-thumb{background:#15803d}
+input[type=range].sl-tp{accent-color:#c2410c}
+input[type=range].sl-sv{accent-color:#1d4ed8}
+input[type=range].sl-ej{accent-color:#15803d}
+.sl-pct{font-size:13.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.sl-norm{font-size:11.5px;color:var(--ink3);text-align:right}
+.preset-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.pbtn{padding:6px 13px;border:1px solid var(--line);background:#fff;border-radius:7px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink2);transition:.12s}
+.pbtn:hover{border-color:#c8cacc;background:#fafafb}
+.pbtn.on{background:var(--ink-btn);color:#fff;border-color:var(--ink-btn)}
+.live-formula{margin:14px 0;background:#fafafb;border:1px solid var(--line);border-left:3px solid var(--ink-btn);border-radius:8px;padding:11px 16px;font-size:14px;font-family:"SFMono-Regular",Consolas,monospace;letter-spacing:.01em}
+.dist-pills{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+.dist-pill{padding:4px 12px;border-radius:20px;font-size:13px;font-weight:600}
+.live-case-row{display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:0 12px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.live-case-row:last-child{border-bottom:none}
+.rank-delta{font-size:11.5px;font-weight:700}
+/* step */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.step{background:#fafafb;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.step-num{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.08em;margin-bottom:6px}
+.step-title{font-size:13.5px;font-weight:650;color:var(--ink);margin-bottom:4px}
+.step-desc{font-size:12.5px;color:var(--ink2)}
+/* foot */
+.foot{margin:30px 0 50px;padding-top:20px;border-top:1px solid var(--line);font-size:12.5px}
+.foot p{margin:3px 0;color:var(--ink3)}
+@media(max-width:880px){
+  .intro{grid-template-columns:1fr} .tabs{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr)} .case-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="logo">PRISM</span>
+      <span class="brand-sub">우회수출 탐지 시스템</span>
+    </div>
+    <div class="brand-tag">출발국 → <strong>한국(경유)</strong> → 미국 &nbsp;·&nbsp; 무역데이터 기반 원산지 세탁 탐지 &nbsp;·&nbsp; v7 | 2014–2026</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="intro card">
+    <div class="intro-text">
+      <h1>무역데이터를 분석해 우회수출 위험을 판별합니다</h1>
+      <p>미국이 특정 출발국(중국·러시아·베트남 등)에 한국보다 높은 관세를 부과하면,
+      그 나라는 <b>한국을 거쳐 원산지를 세탁</b>할 유인이 생깁니다.
+      이 유인이 실제 수출 증가로 이어졌는지를 이중차분(DID) 회귀로 검증하고,
+      <b>(출발국 × 품목)</b> 조합별 위험점수(RISK SCORE)를 산출합니다.</p>
+    </div>
+    <ol class="flow">
+      <li><span>1</span>관세 충격 이벤트 특정 (Section 301/232, Liberation Day)</li>
+      <li><span>2</span>DID 회귀 검증 (우회수출 통계적 신호)</li>
+      <li><span>3</span>RISK SCORE 등급화 · 적발사례 대조</li>
+    </ol>
+  </section>
+
+  <nav class="tabs" style="grid-template-columns:repeat(4,1fr)">
+    <button class="tab active" onclick="showTab('f2',this)">
+      <b>식2 · 이중차분(DID) 분석</b><span>방법론 · 검증 가설 · 회귀 결과</span>
+    </button>
+    <button class="tab" onclick="showTab('f1',this)">
+      <b>식1 · 종합 위험분류</b><span>출발국×품목 위험등급 (227쌍)</span>
+    </button>
+    <button class="tab" onclick="showTab('f3',this)">
+      <b>식3 · RISK SCORE</b><span>TP·SV·(EJ) 모델A·B 비교</span>
+    </button>
+    <button class="tab" onclick="showTab('f4',this)" style="border-color:#1d4ed8">
+      <b style="color:#1d4ed8">연구 평가 · 선제경보</b><span>성과·한계·미조사 위험군 37개</span>
+    </button>
+  </nav>
+
+  <!-- ========== 식2: DID ========== -->
+  <section class="panel active" id="f2">
+
+    <!-- 연구 목적 -->
+    <div class="card">
+      <h2>무엇을 검증하려 했는가?</h2>
+      <p>미국의 대(對)중국·러시아 관세 인상이 <b>한국을 통한 우회수출 증가</b>로 이어졌는지를 확인합니다.
+      단순 추세 비교는 경기 변동·환율·글로벌 수요 등 외생 변수에 오염되므로,
+      <b>이중차분(DID)</b> 방법으로 처치군(관세 충격을 받은 품목)과 통제군(충격 없는 품목)의 수출 변화를 <i>동시에</i> 비교합니다.</p>
+
+      <div class="hyp-box">
+        <div class="hyp-title">H1 — 주 가설 (처치 효과)</div>
+        <ul>
+          <li>미국이 한국보다 높은 관세를 부과한 이후, 해당 품목의 <b>한국 경유 대미수출이 통제군 대비 유의미하게 증가</b>했을 것이다.</li>
+          <li>검증 계수: <code>β (Treated_kj)</code> — 양(+)이고 p&lt;0.05이면 채택</li>
+        </ul>
+      </div>
+      <div class="hyp-box">
+        <div class="hyp-title">H2 — 이질적 효과 (B4 수입의존도)</div>
+        <ul>
+          <li>출발국으로부터의 <b>수입 의존도가 높은 품목</b>일수록 관세 후 우회수출 증가 폭이 더 클 것이다.</li>
+          <li>검증 계수: <code>δ₁ (Treated × B4_dummy)</code> — 양(+)이고 유의하면 채택</li>
+          <li>직관: 원자재 공급망이 이미 출발국에 묶인 품목은 우회 인센티브가 특히 강함</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 방법론 -->
+    <div class="card">
+      <h2>DID 방법론 설계</h2>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">STEP 1</div>
+          <div class="step-title">패널 구성</div>
+          <div class="step-desc">출발국(k) × 품목(j) × 연도(t) 패널.<br>105개 entity, 12개 연도(2014~2025), 1,260 관측</div>
+        </div>
+        <div class="step">
+          <div class="step-num">STEP 2</div>
+          <div class="step-title">처치군 정의</div>
+          <div class="step-desc">Treated_kj = 1 when (미국 관세율) &gt; (한국 관세율). Entity별 발효일 기준 0→1 전환 (staggered)</div>
+        </div>
+        <div class="step">
+          <div class="step-num">STEP 3</div>
+          <div class="step-title">이질적 효과 변수</div>
+          <div class="step-desc">B4_dummy: 수입의존도 상위 30%<br>Hub_dummy: 재수출비율 &gt; 30%</div>
+        </div>
+        <div class="step">
+          <div class="step-num">STEP 4</div>
+          <div class="step-title">고정효과 회귀</div>
+          <div class="step-desc">PanelOLS (Entity FE + Time FE). 공통 추세 외생 변수 모두 흡수</div>
+        </div>
+      </div>
+
+      <p style="margin-bottom:10px"><b>추정 모형:</b></p>
+      <div class="formula">
+log(수출액)<sub>kjt</sub> = β · Treated_kj<sub>kj</sub>
+                         + δ₁ · (Treated_kj × B4_dummy)<sub>kj</sub>
+                         + α<sub>kj</sub> (entity 고정효과 — 출발국·품목별 불변 특성)
+                         + λ<sub>t</sub>  (시간 고정효과 — 연도별 공통 충격)
+                         + ε<sub>kjt</sub>
+      </div>
+      <p style="margin-top:12px;font-size:13px;color:var(--ink3)">
+        ※ Treated_kj는 entity별 발효일 이후 1이 되는 <b>staggered 처치 변수</b>. Post_t를 별도로 곱하지 않음
+        (곱하면 2018년 발효 항목의 2018~2019년 효과가 축소되는 편향 발생).
+        B4_dummy는 entity 수준 불변 변수 → 교호작용항으로만 식별.
+        Hub_dummy는 93.3% entity에 해당해 식별 불가 → 모형에서 제거.
+      </p>
+    </div>
+
+    <!-- 회귀 결과 -->
+    <div class="card">
+      <h2>DID 회귀 결과</h2>
+
+      <div class="kpis">
+        <div class="kpi flag-hi">
+          <div class="k-label">β · Treated_kj (주효과)</div>
+          <div class="k-value" style="color:var(--risk-hi)">0.786<sup class="sig-star" style="font-size:16px"> *</sup></div>
+          <div class="k-sub">p = 0.042 &nbsp;·&nbsp; 5% 유의</div>
+        </div>
+        <div class="kpi flag-on" style="border-color:var(--risk-watch);box-shadow:0 0 0 1px var(--risk-watch) inset">
+          <div class="k-label">δ₁ · Treated×B4 (이질적 효과)</div>
+          <div class="k-value">0.730<sup class="sig-dag" style="font-size:14px"> †</sup></div>
+          <div class="k-sub">p = 0.093 &nbsp;·&nbsp; 10% 유의 (방향 확인)</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">R² (overall)</div>
+          <div class="k-value">0.024</div>
+          <div class="k-sub">패널 FE 기준 · 관측 1,260건</div>
+        </div>
+        <div class="kpi flag-ok">
+          <div class="k-label">처치군 entity</div>
+          <div class="k-value">38</div>
+          <div class="k-sub">105개 entity 중 36%</div>
+        </div>
+      </div>
+
+      <table class="reg-table">
+        <thead>
+          <tr>
+            <th style="min-width:220px">변수</th><th class="num">계수</th><th class="num">표준오차</th>
+            <th class="num">t통계</th><th class="num">p값</th><th>유의</th><th>해석</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#fef3ee">
+            <td><code>Treated_kj</code> <span class="muted">(B4 모형)</span></td>
+            <td class="num">0.7861</td><td class="num">0.3866</td>
+            <td class="num">2.033</td><td class="num">0.042</td>
+            <td><span class="sig-star">★ *</span></td>
+            <td><small>처치군이 관세 이후 통제군 대비 log 수출 +0.79 높음</small></td>
+          </tr>
+          <tr>
+            <td><code>Treated_x_B4_dummy</code></td>
+            <td class="num">0.7304</td><td class="num">0.4348</td>
+            <td class="num">1.680</td><td class="num">0.093</td>
+            <td><span class="sig-dag">† 10%</span></td>
+            <td><small>수입의존도 높은 품목에서 효과 추가 +0.73 (H2 약한 지지)</small></td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:12px;color:var(--ink3);margin-top:10px">
+        * p&lt;0.05 &nbsp; † p&lt;0.1 &nbsp;|&nbsp;
+        고정효과: Entity(출발국×품목) + Time(연도) &nbsp;|&nbsp; 관측: 1,260 (105 entity × 12년) &nbsp;|&nbsp;
+        Hub_dummy 제거: 93.3% entity에 해당 → entity FE에 흡수돼 식별 불가
+      </p>
+
+      <!-- 가설 판정 -->
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px">
+        <div class="res-box reject">
+          <span class="res-badge b-reject">H1 기각 불가 (채택)</span>
+          <p style="font-size:13px;margin:0">처치군이 관세 이후 통제군 대비 수출 유의하게 높음.<br>β = 0.786 (p=0.042). <b>우회수출 통계적 신호 확인.</b></p>
+        </div>
+        <div class="res-box reject">
+          <span class="res-badge" style="background:var(--watch-bg);color:var(--risk-watch)">H2 약한 지지 (10%)</span>
+          <p style="font-size:13px;margin:0">수입의존도 높은 품목에서 효과 강화.<br>δ₁ = 0.730 (p=0.093). <b>방향성 확인, 5% 기준에는 미달.</b>
+          <br><span class="muted">Hub 이질성(H3)은 93.3% entity 해당으로 식별 불가 → 모형 제거</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 시계열 + 2x2 -->
+    <div class="grid2">
+      <div class="card">
+        <h3>그룹별 시계열 (평균 log 수출액 · 한국→미국)</h3>
+        <canvas id="f2-chart" height="220"></canvas>
+        <p class="cap">처치군(38 entity): 관세 충격 대상 국가×품목 | 통제군(67 entity): 나머지</p>
+      </div>
+      <div class="card">
+        <h3>2×2 이중차분 평균표</h3>
+        <table class="did-table" id="f2-did"></table>
+        <div class="verdict sig" style="margin-top:14px">
+          <b>해석:</b> 관세 이후 처치군은 +-0.165 변화,
+          통제군은 -1.712 변화. 이중차분 <b>DID = +1.5469</b>.
+          통제군이 하락하는 동안 처치군이 유지된 것 — 우회 경유 증가 패턴.
+        </div>
+      </div>
+    </div>
+
+    <!-- 관세 이벤트 요약 -->
+    <div class="card">
+      <h3>관세 충격 이벤트 요약</h3>
+      <table class="risk-table">
+        <thead><tr><th>이벤트</th><th>출발국</th><th>발효일</th><th>미국 관세</th><th>한국 관세</th><th class="num">대상 품목</th><th class="num">HIGH</th><th class="num">평균 RISK</th></tr></thead>
+        <tbody>
+          <tr><td>중국 Section301 List 1·2 + FALLBACK</td><td>중국</td><td>2018-07-06~</td><td>10–25%</td><td>0% (KORUS)</td><td class="num">180</td><td class="num" style="color:var(--risk-hi);font-weight:700">37</td><td class="num">0.218</td></tr>
+          <tr><td>중국 2024 리뷰 (50·100·145%)</td><td>중국</td><td>2024-09-27</td><td>50–145%</td><td>0% (KORUS)</td><td class="num">6</td><td class="num" style="color:var(--risk-hi)">4</td><td class="num">0.325</td></tr>
+          <tr><td>러시아 Section232 철강·알루미늄</td><td>러시아</td><td>2018-03-23</td><td>25–35%</td><td>25% (S232)</td><td class="num">4</td><td class="num">1</td><td class="num">0.297</td></tr>
+          <tr><td>러시아 우크라이나 제재</td><td>러시아</td><td>2022-02-24</td><td>35%</td><td>0%</td><td class="num">7</td><td class="num">0</td><td class="num">0.190</td></tr>
+          <tr style="background:#faf4d8"><td>베트남 Liberation Day</td><td>베트남</td><td>2025-04-09</td><td>46%</td><td>0% (AKFTA)</td><td class="num">9</td><td class="num" style="color:var(--ink3)">EJ=0</td><td class="num">TP+SV</td></tr>
+          <tr style="background:#faf4d8"><td>태국 Liberation Day</td><td>태국</td><td>2025-04-09</td><td>36%</td><td>0% (AKFTA)</td><td class="num">7</td><td class="num" style="color:var(--ink3)">EJ=0</td><td class="num">TP+SV</td></tr>
+          <tr style="background:#faf4d8"><td>캄보디아 Liberation Day</td><td>캄보디아</td><td>2025-04-09</td><td>49%</td><td>0% (AKFTA)</td><td class="num">5</td><td class="num" style="color:var(--ink3)">EJ=0</td><td class="num">TP+SV</td></tr>
+          <tr style="background:#faf4d8"><td>대만 Liberation Day</td><td>대만</td><td>2025-04-09</td><td>32%</td><td>0% (ITA)</td><td class="num">5</td><td class="num" style="color:var(--ink3)">EJ=0</td><td class="num">TP+SV</td></tr>
+          <tr style="background:#faf4d8"><td>인도네시아 Liberation Day</td><td>인도네시아</td><td>2025-04-09</td><td>32%</td><td>0% (AKFTA)</td><td class="num">4</td><td class="num" style="color:var(--ink3)">EJ=0</td><td class="num">TP+SV</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:12px;color:var(--ink3);margin-top:8px">※ Liberation Day(노란 행): 2025-04 발효 → 분석 기간(~2026) 내 post 기간이 짧아 EJ 계산 불가, TP+SV 기반 잠재 위험만 산출.</p>
+    </div>
+  </section>
+
+  <!-- ========== 식1: Triple-DID 등급 ========== -->
+  <section class="panel" id="f1">
+    <div class="card">
+      <h2>식1 — Triple-DID 종합 위험분류</h2>
+      <p><b>처치 여부(Treated_kj)</b> + <b>B4 수입의존도</b>(제재국 교역 상위 30%) + <b>Hub 재수출비율</b>(30% 초과)을 결합해
+      (출발국 × 품목) 단위 위험등급을 산출합니다. DID 계수의 유의성과 방향에 따라 등급이 결정됩니다.</p>
+      <div class="formula">log(수출)<sub>kjt</sub> = β·Treated_kj + δ₁·(Treated×B4) + α<sub>kj</sub> + λ<sub>t</sub> + ε<sub>kjt</sub></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi flag-hi"><div class="k-label">고위험</div><div class="k-value" style="color:var(--risk-hi)">46</div><div class="k-sub">상위 20% · 모델B 기준</div></div>
+      <div class="kpi flag-on"><div class="k-label">관찰</div><div class="k-value" id="f1-med-cnt"></div><div class="k-sub">21~60% 구간</div></div>
+      <div class="kpi flag-ok"><div class="k-label">정상</div><div class="k-value" id="f1-low-cnt"></div><div class="k-sub">하위 40%</div></div>
+      <div class="kpi"><div class="k-label">처치군 entity</div><div class="k-value">38</div><div class="k-sub">105개 중 36%</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>위험등급 분포</h3>
+        <canvas id="f1-dist" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3>처치군 vs 통제군 연도별 추이</h3>
+        <canvas id="f1-ts" height="220"></canvas>
+        <p class="cap">2018 관세 충격 후 처치군 유지, 통제군 하락 → β = +1.547</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tablehead">
+        <h3>위험 조합 목록 <span class="muted" id="f1-count">· 227건</span></h3>
+        <div class="filterbtns" id="f1-filter"></div>
+      </div>
+      <div class="tablescroll"><table class="risk-table" id="f1-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ========== 식3: RISK SCORE 인터랙티브 ========== -->
+  <section class="panel" id="f3">
+
+    <!-- 가중치 컨트롤 패널 -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+        <h2 style="margin:0">식3 — RISK SCORE 가중치 조절</h2>
+        <span style="font-size:12.5px;color:var(--ink3)">슬라이더를 움직이면 227개 품목 순위가 실시간 재계산됩니다</span>
+      </div>
+
+      <!-- 프리셋 버튼 -->
+      <div class="preset-row" id="f3-presets">
+        <button class="pbtn on" onclick="applyPreset(50,50,0,this)">모델B — 채택 <span style="font-size:11px">(TP50·SV50·EJ0)</span></button>
+        <button class="pbtn" onclick="applyPreset(35,35,30,this)">모델A <span style="font-size:11px">(TP35·SV35·EJ30)</span></button>
+        <button class="pbtn" onclick="applyPreset(70,30,0,this)">관세압력 집중 <span style="font-size:11px">(TP70·SV30)</span></button>
+        <button class="pbtn" onclick="applyPreset(30,70,0,this)">구조취약성 집중 <span style="font-size:11px">(SV70·TP30)</span></button>
+        <button class="pbtn" onclick="applyPreset(33,33,34,this)">균등 <span style="font-size:11px">(TP33·SV33·EJ34)</span></button>
+        <button class="pbtn" onclick="applyPreset(0,0,100,this)">수출급증 전용 <span style="font-size:11px">(EJ100)</span></button>
+      </div>
+
+      <!-- 슬라이더 -->
+      <div class="slider-wrap">
+        <span class="sl-label" style="color:#c2410c">TP <span class="muted" style="font-size:11px">관세압력</span></span>
+        <input type="range" class="sl-tp" id="sl-tp" min="0" max="100" value="50" oninput="onSlider()">
+        <span class="sl-pct" style="color:#c2410c" id="tp-pct">50%</span>
+        <span class="sl-norm" id="tp-norm">(정규화 50%)</span>
+
+        <span class="sl-label" style="color:#1d4ed8">SV <span class="muted" style="font-size:11px">구조취약성</span></span>
+        <input type="range" class="sl-sv" id="sl-sv" min="0" max="100" value="50" oninput="onSlider()">
+        <span class="sl-pct" style="color:#1d4ed8" id="sv-pct">50%</span>
+        <span class="sl-norm" id="sv-norm">(정규화 50%)</span>
+
+        <span class="sl-label" style="color:#15803d">EJ <span class="muted" style="font-size:11px">수출급증</span></span>
+        <input type="range" class="sl-ej" id="sl-ej" min="0" max="100" value="0" oninput="onSlider()">
+        <span class="sl-pct" style="color:#15803d" id="ej-pct">0%</span>
+        <span class="sl-norm" id="ej-norm">(정규화 0%)</span>
+      </div>
+
+      <!-- 라이브 수식 -->
+      <div class="live-formula" id="live-formula">
+        RISK = TP × <b style="color:#c2410c">0.500</b> + SV × <b style="color:#1d4ed8">0.500</b> + EJ × <b style="color:#15803d">0.000</b>
+      </div>
+      <p style="font-size:12px;color:var(--ink3);margin:8px 0 0">
+        TP = min(관세율차/100, 1.0) &nbsp;·&nbsp;
+        SV = √(B4×Hub 기하평균) &nbsp;·&nbsp;
+        EJ = clip(log(post/pre)/2, 0, 1) — Liberation Day 품목은 EJ=0 (post 기간 &lt;1년)
+      </p>
+    </div>
+
+    <!-- 라이브 분포 KPI -->
+    <div class="kpis">
+      <div class="kpi flag-hi"><div class="k-label">고위험 (상위 20%)</div><div class="k-value" style="color:var(--risk-hi)" id="live-high">—</div><div class="k-sub">현재 가중치 기준</div></div>
+      <div class="kpi flag-on"><div class="k-label">관찰 (21~60%)</div><div class="k-value" id="live-med">—</div><div class="k-sub"></div></div>
+      <div class="kpi flag-ok"><div class="k-label">정상 (하위 40%)</div><div class="k-value" id="live-low">—</div><div class="k-sub"></div></div>
+      <div class="kpi"><div class="k-label">HIGH 기준값</div><div class="k-value" id="live-threshold">—</div><div class="k-sub">RISK ≥ 이 값</div></div>
+    </div>
+
+    <!-- 라이브 테이블 -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+        <h3 style="margin:0">위험점수 순위 <span class="muted" id="f3-live-count">· 227건</span></h3>
+        <div style="display:flex;gap:6px">
+          <button class="fbtn on" id="f3-show-all" onclick="setF3Show('all',this)">전체</button>
+          <button class="fbtn" onclick="setF3Show('high',this)">고위험만</button>
+          <button class="fbtn" onclick="setF3Show('cn',this)">중국</button>
+          <button class="fbtn" onclick="setF3Show('ru',this)">러시아</button>
+          <button class="fbtn" onclick="setF3Show('lib',this)">Liberation Day</button>
+        </div>
+      </div>
+      <div class="tablescroll"><table class="score-table" id="f3-table"></table></div>
+    </div>
+
+    <!-- 라이브 적발사례 검증 -->
+    <div class="card">
+      <h3>적발사례 — 현재 가중치 기준 순위 <span class="muted">· 슬라이더 변경 시 자동 업데이트</span></h3>
+      <div id="f3-live-cases"></div>
+    </div>
+
+  </section>
+
+  <!-- ========== 식4: 연구 평가 · 선제경보 ========== -->
+  <section class="panel" id="f4">
+
+    <!-- 한눈에 보는 성과 -->
+    <div class="kpis" style="margin-top:0">
+      <div class="kpi flag-ok">
+        <div class="k-label">적발사례 탐지 (모델B)</div>
+        <div class="k-value" style="color:var(--risk-ok)">4 / 4</div>
+        <div class="k-sub">한국 관세청 확인 사례 전수 HIGH</div>
+      </div>
+      <div class="kpi flag-hi">
+        <div class="k-label">DID 통계 신호</div>
+        <div class="k-value" style="color:var(--risk-hi)">β=0.786<sup style="font-size:14px">*</sup></div>
+        <div class="k-sub">p=0.042 · 우회수출 경향 통계적 확인</div>
+      </div>
+      <div class="kpi" style="border-color:#1d4ed8;box-shadow:0 0 0 1px #1d4ed8 inset">
+        <div class="k-label">선제경보 (미조사 HIGH)</div>
+        <div class="k-value" style="color:#1d4ed8">37</div>
+        <div class="k-sub">공식 조사 미개시 · 즉각 점검 권고</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">False Negative</div>
+        <div class="k-value">1</div>
+        <div class="k-sub">HS7614 — SV 데이터 미포착 (통관 분류 불일치)</div>
+      </div>
+    </div>
+
+    <!-- DID 모델 평가 -->
+    <div class="card">
+      <h2>DID 모델 평가</h2>
+      <div class="grid2">
+        <div>
+          <h3 style="color:var(--risk-ok)">✓ 잘된 점</h3>
+          <ul style="font-size:13.5px;color:var(--ink2);padding-left:18px;line-height:1.9">
+            <li><b>우회수출 통계적 신호 확인</b> — β=0.786* (p=0.042): 처치군이 관세 이후 통제군 대비 log 수출 +0.79 유의하게 높음</li>
+            <li><b>B4 이질적 효과 방향 확인</b> — δ₁=0.730† (p=0.093): 수입의존도 높은 품목에서 추가 +0.73 (10% 수준)</li>
+            <li><b>모델B 한국 관세청 4/4 탐지</b> — EJ 제거 후 실제 적발 사례와 완전 일치</li>
+            <li><b>staggered DID 설계</b> — entity별 발효일 기준 Treated_kj 설계, Post_t 곱 편향 회피</li>
+            <li><b>공통 추세 가정 제어</b> — Entity FE + Time FE로 품목별 기저 수준 · 연도 공통 충격 모두 흡수</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="color:var(--risk-hi)">⚠ 한계 · 아쉬운 점</h3>
+          <ul style="font-size:13.5px;color:var(--ink2);padding-left:18px;line-height:1.9">
+            <li><b>Hub_dummy 식별 불가</b> — 93.3% entity가 Hub=1 → entity FE에 흡수, 재수출 이질성 분리 실패. Comtrade RX 데이터 미보고가 근본 원인</li>
+            <li><b>처치군 규모 제한</b> — 38개 entity(36%)로 통계 검정력 낮음. δ₁이 10% 수준에 머문 주요 이유</li>
+            <li><b>EJ 단기화 편향</b> — Liberation Day(2025-04) post 기간 ~1년 미만 → EJ≈0, 신규 이벤트 효과 측정 불가</li>
+            <li><b>staggered 이질성 미처리</b> — Callaway–Sant'Anna(2021) cohort별 ATT 미적용. 이른 cohort(2018)와 늦은 cohort(2025) 간 효과 혼재 가능</li>
+            <li><b>HS4 수준 한계</b> — 같은 HS4 내 세부 품목 차이 무시. HS6·HS8 분석 시 신호 더 정밀해질 수 있음</li>
+            <li><b>공식통계 의존</b> — 이미 완벽하게 세탁된 우회는 통계에 출발국 기여분이 잡히지 않아 SV=0 → 탐지 불가</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 잡지 못한 우회수출 -->
+    <div class="card">
+      <h2>잡아내지 못한 우회수출 — False Negative 분석</h2>
+      <table class="reg-table">
+        <thead>
+          <tr><th>사례</th><th>HS</th><th>RISK_B</th><th>등급</th><th>실제 판정</th><th>놓친 이유</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>알루미늄전선 (DoC 확정)</b><br><span class="muted" style="font-size:12px">FR 2025-01745 · 중국→한국→미국</span></td>
+            <td>7614</td>
+            <td class="num">0.1263</td>
+            <td><span class="badge b-ok"><span class="dot d-ok"></span>정상</span></td>
+            <td><span style="color:#c2410c;font-weight:600">DoC 긍정 확정</span></td>
+            <td style="font-size:13px;color:var(--ink2)"><b>SV≈0 (통관분류 불일치)</b>: HS7614 기준 통관량이 분석 데이터에 미포착. 관련 HS8544 전선은 HIGH(0.363)</td>
+          </tr>
+          <tr>
+            <td><b>도금강판 한국→태국 (진행중)</b><br><span class="muted" style="font-size:12px">FR 2026-06449 · 한국→태국→미국</span></td>
+            <td>7210</td>
+            <td class="num">0.1800</td>
+            <td><span class="badge b-watch"><span class="dot d-watch"></span>관찰</span></td>
+            <td><span style="color:#a16207;font-weight:600">조사 진행중</span></td>
+            <td style="font-size:13px;color:var(--ink2)"><b>방향 역전 + 다단계</b>: 한국이 출발국(방향 역전), 한국→태국→미국 다단계 우회. PRISM은 단일 경유(X→한국→미국)만 분석</td>
+          </tr>
+          <tr>
+            <td><b>도금강판 한국→베트남 (확정)</b><br><span class="muted" style="font-size:12px">FR 2019-27814 · 한국→베트남→미국</span></td>
+            <td>7210</td>
+            <td class="num">0.1800</td>
+            <td><span class="badge b-watch"><span class="dot d-watch"></span>관찰</span></td>
+            <td><span style="color:#c2410c;font-weight:600">DoC 긍정 확정</span></td>
+            <td style="font-size:13px;color:var(--ink2)"><b>방향 역전</b>: 한국이 출발국. PRISM의 방향성(X→한국→미국) 밖의 사례</td>
+          </tr>
+          <tr>
+            <td><b>비AD/CVD 관세 우회</b><br><span class="muted" style="font-size:12px">DoC AD/CVD는 Section301 별도 체계</span></td>
+            <td>전반</td>
+            <td class="num">—</td>
+            <td>—</td>
+            <td><span style="color:#a16207;font-weight:600">구조적 미포함</span></td>
+            <td style="font-size:13px;color:var(--ink2)"><b>관세 체계 이원화</b>: Section 301(PRISM 대상)과 별도로 운용되는 AD/CVD 우회는 관세충격 변수 구성이 달라 현재 모형 범위 외</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PRISM 선제경보 (핵심 기여) -->
+    <div class="card" style="border-color:#1d4ed8;box-shadow:0 0 0 2px #1d4ed8 inset">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <span style="background:#1d4ed8;color:#fff;border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700">PRISM 핵심 기여</span>
+        <h2 style="margin:0">선제경보 — 미조사 고위험 품목 37개</h2>
+      </div>
+      <p style="color:var(--ink2);margin-bottom:14px">
+        아래 <b>37개 품목</b>은 PRISM이 <b>고위험(HIGH)</b>으로 분류했으나 현재 어떤 공식 조사(DoC·관세청·USITC)도 개시되지 않은 품목입니다.
+        <b>이것이 PRISM의 핵심 기여</b>입니다 — 무역통계 안에 숨어 있는 우회 신호를 사전에 포착해, 관세청·무역위원회가 현장조사 우선순위를 정하는 데 활용할 수 있습니다.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="f4-cat-btns"></div>
+      <div class="tablescroll"><table class="score-table" id="f4-alert-table"></table></div>
+      <p style="font-size:12px;color:var(--ink3);margin-top:10px">
+        ★ 판단 기준: 모델B(EJ제외) RISK_B 상위 20%(HIGH) 이면서, Federal Register·한국 관세청·USITC 공개 조사 목록에 없는 품목.
+        본 목록은 통계적 위험 신호이며 법적 판정이 아닙니다.
+      </p>
+    </div>
+
+    <!-- 향후 과제 -->
+    <div class="card">
+      <h2>향후 과제 · 개선 방향</h2>
+      <div class="steps" style="grid-template-columns:repeat(3,1fr)">
+        <div class="step">
+          <div class="step-num">데이터 확장</div>
+          <div class="step-title">HS6·HS8 세분화</div>
+          <div class="step-desc">현재 HS4 수준 분석은 동일 HS4 내 세부 품목 혼재. HS6·HS8 기준 분석 시 신호 정밀도 향상 가능 (API 쿼터 확보 필요)</div>
+        </div>
+        <div class="step">
+          <div class="step-num">방법론 고도화</div>
+          <div class="step-title">Callaway–Sant'Anna DID</div>
+          <div class="step-desc">staggered 처치에서 cohort별 ATT 분리. 이른 cohort(2018)와 Liberation Day(2025) 효과 혼재 문제 해결 가능. 검정력 향상 기대</div>
+        </div>
+        <div class="step">
+          <div class="step-num">Hub 변수</div>
+          <div class="step-title">재수출 데이터 확보</div>
+          <div class="step-desc">현재 Comtrade RX가 0행 → datagokr 대리변수 사용. 관세청 실제 재수출 통관 DB 접근 시 Hub 이질적 효과 식별 가능</div>
+        </div>
+        <div class="step">
+          <div class="step-num">탐지 범위</div>
+          <div class="step-title">AD/CVD + 다단계 우회</div>
+          <div class="step-desc">현재 Section 301/232만 포함. DoC AD/CVD 체계 통합 및 X→한국→Y→미국 다단계 경로 분석으로 FN 감소 가능</div>
+        </div>
+        <div class="step">
+          <div class="step-num">검증 강화</div>
+          <div class="step-title">실시간 통관 데이터</div>
+          <div class="step-desc">연간 통계 대신 월별·분기별 통관 데이터 활용 시 이벤트 직후 단기 반응 포착. Liberation Day 효과 조기 탐지 가능</div>
+        </div>
+        <div class="step">
+          <div class="step-num">정책 연계</div>
+          <div class="step-title">관세청·무역위원회 연계</div>
+          <div class="step-desc">선제경보 37개를 현장조사 트리거로 활용. 특히 8473(컴퓨터부품)·9018(의료기기)·8541(다이오드) 3대 품목 우선 점검 권고</div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer class="foot wrap">
+  <p>PRISM v7 우회수출 탐지 시스템 · 분석기간 2014–2026 · 경유국: 한국(고정) · 도착국: 미국(고정)</p>
+  <p class="muted">데이터: 관세청(data.go.kr) · UN Comtrade · World Bank · 본 결과는 통계적 위험 신호이며, 실제 우회수출 판정은 추가 조사가 필요합니다.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const RISK_DATA  = [{"rank": 1, "country": "중국", "hs": "8542", "product": "반도체", "tariff_rate": "50%", "effective_date": "2018-08-23", "TP": 0.5, "SV": 0.8312, "EJ": 0.0, "RiskScore": 0.6656, "RISK_A": 0.4659, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 1, "rank_a": 3, "event": "CN_LIST2"}, {"rank": 2, "country": "중국", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 1.0, "EJ": 0.5289, "RiskScore": 0.625, "RISK_A": 0.5962, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 2, "rank_a": 1, "event": "CN_LIST1"}, {"rank": 3, "country": "중국", "hs": "9013", "product": "광학기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.8975, "EJ": 0.0, "RiskScore": 0.5737, "RISK_A": 0.4016, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 3, "rank_a": 7, "event": "CN_LIST1"}, {"rank": 4, "country": "중국", "hs": "9018", "product": "의료기기", "tariff_rate": "100%", "effective_date": "2018-07-06", "TP": 1.0, "SV": 0.1204, "EJ": 0.0, "RiskScore": 0.5602, "RISK_A": 0.3921, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 4, "rank_a": 10, "event": "CN_LIST1"}, {"rank": 5, "country": "중국", "hs": "6104", "product": "여성니트", "tariff_rate": "15%", "effective_date": "2019-09-01", "TP": 0.15, "SV": 0.9546, "EJ": 0.0, "RiskScore": 0.5523, "RISK_A": 0.3866, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 5, "rank_a": 16, "event": "OTHER"}, {"rank": 6, "country": "베트남", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.6384, "EJ": 0.5289, "RiskScore": 0.5492, "RISK_A": 0.5431, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 6, "rank_a": 2, "event": "VN_LIB"}, {"rank": 7, "country": "중국", "hs": "8541", "product": "다이오드", "tariff_rate": "50%", "effective_date": "2018-07-06", "TP": 0.5, "SV": 0.5792, "EJ": 0.0, "RiskScore": 0.5396, "RISK_A": 0.3777, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 7, "rank_a": 18, "event": "CN_LIST1"}, {"rank": 8, "country": "러시아", "hs": "7601", "product": "알루미늄괴", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.7255, "EJ": 0.0, "RiskScore": 0.5377, "RISK_A": 0.3764, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 8, "rank_a": 19, "event": "RU_UKR"}, {"rank": 9, "country": "중국", "hs": "6110", "product": "니트의류", "tariff_rate": "15%", "effective_date": "2019-09-01", "TP": 0.15, "SV": 0.9197, "EJ": 0.0, "RiskScore": 0.5348, "RISK_A": 0.3744, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 9, "rank_a": 21, "event": "OTHER"}, {"rank": 10, "country": "중국", "hs": "8471", "product": "컴퓨터", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.7987, "EJ": 0.0, "RiskScore": 0.5243, "RISK_A": 0.367, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 10, "rank_a": 22, "event": "CN_LIST1"}, {"rank": 11, "country": "중국", "hs": "6204", "product": "여성의류", "tariff_rate": "15%", "effective_date": "2019-09-01", "TP": 0.15, "SV": 0.8932, "EJ": 0.0, "RiskScore": 0.5216, "RISK_A": 0.3651, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 11, "rank_a": 23, "event": "OTHER"}, {"rank": 12, "country": "중국", "hs": "8703", "product": "승용차", "tariff_rate": "100%", "effective_date": "2018-07-06", "TP": 1.0, "SV": 0.0015, "EJ": 0.0, "RiskScore": 0.5008, "RISK_A": 0.3505, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 12, "rank_a": 27, "event": "CN_LIST1"}, {"rank": 13, "country": "중국", "hs": "7413", "product": "구리편조선", "tariff_rate": "25%", "effective_date": "2018-09-24", "TP": 0.25, "SV": 0.7136, "EJ": 0.0, "RiskScore": 0.4818, "RISK_A": 0.3373, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 13, "rank_a": 30, "event": "OTHER"}, {"rank": 14, "country": "중국", "hs": "6203", "product": "남성의류", "tariff_rate": "15%", "effective_date": "2019-09-01", "TP": 0.15, "SV": 0.7895, "EJ": 0.0, "RiskScore": 0.4698, "RISK_A": 0.3288, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 14, "rank_a": 34, "event": "OTHER"}, {"rank": 15, "country": "중국", "hs": "8536", "product": "전기개폐기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.6756, "EJ": 0.0, "RiskScore": 0.4628, "RISK_A": 0.3239, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 15, "rank_a": 35, "event": "CN_LIST1"}, {"rank": 16, "country": "중국", "hs": "8504", "product": "변압기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.6663, "EJ": 0.3833, "RiskScore": 0.4582, "RISK_A": 0.4357, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 16, "rank_a": 4, "event": "CN_LIST1"}, {"rank": 17, "country": "중국", "hs": "8529", "product": "수신기부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.6464, "EJ": 0.0, "RiskScore": 0.4482, "RISK_A": 0.3137, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 17, "rank_a": 39, "event": "CN_LIST1"}, {"rank": 18, "country": "중국", "hs": "6403", "product": "신발", "tariff_rate": "15%", "effective_date": "2019-09-01", "TP": 0.15, "SV": 0.7415, "EJ": 0.0, "RiskScore": 0.4457, "RISK_A": 0.312, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 18, "rank_a": 40, "event": "OTHER"}, {"rank": 19, "country": "중국", "hs": "8501", "product": "전동기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.6375, "EJ": 0.0867, "RiskScore": 0.4437, "RISK_A": 0.3366, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 19, "rank_a": 31, "event": "CN_LIST1"}, {"rank": 20, "country": "러시아", "hs": "7207", "product": "반제품철강", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.5301, "EJ": 0.0, "RiskScore": 0.44, "RISK_A": 0.308, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 20, "rank_a": 42, "event": "RU_UKR"}, {"rank": 21, "country": "러시아", "hs": "7206", "product": "철강잉곳", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.5001, "EJ": 0.0, "RiskScore": 0.425, "RISK_A": 0.2976, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 21, "rank_a": 44, "event": "RU_UKR"}, {"rank": 22, "country": "러시아", "hs": "8542", "product": "반도체", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.5001, "EJ": 0.0, "RiskScore": 0.425, "RISK_A": 0.2976, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 22, "rank_a": 45, "event": "RU_UKR"}, {"rank": 23, "country": "중국", "hs": "7307", "product": "철강플랜지", "tariff_rate": "25%", "effective_date": "2018-09-24", "TP": 0.25, "SV": 0.5784, "EJ": 0.0, "RiskScore": 0.4142, "RISK_A": 0.2899, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 23, "rank_a": 50, "event": "OTHER"}, {"rank": 24, "country": "중국", "hs": "4011", "product": "자동차타이어", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.5682, "EJ": 0.0, "RiskScore": 0.4091, "RISK_A": 0.2864, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 24, "rank_a": 52, "event": "CN_LIST1"}, {"rank": 25, "country": "중국", "hs": "8517", "product": "통신기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.5662, "EJ": 0.0, "RiskScore": 0.4081, "RISK_A": 0.2857, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 25, "rank_a": 53, "event": "CN_LIST1"}, {"rank": 26, "country": "중국", "hs": "8481", "product": "밸브", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.5462, "EJ": 0.1916, "RiskScore": 0.3981, "RISK_A": 0.3361, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 26, "rank_a": 32, "event": "CN_LIST1"}, {"rank": 27, "country": "대만", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.4635, "EJ": 0.5289, "RiskScore": 0.3917, "RISK_A": 0.4329, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 27, "rank_a": 5, "event": "TW_LIB"}, {"rank": 28, "country": "중국", "hs": "8418", "product": "냉장기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.5302, "EJ": 0.225, "RiskScore": 0.3901, "RISK_A": 0.3406, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 28, "rank_a": 29, "event": "CN_LIST1"}, {"rank": 29, "country": "중국", "hs": "2710", "product": "석유류", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.524, "EJ": 0.2354, "RiskScore": 0.387, "RISK_A": 0.3415, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 29, "rank_a": 28, "event": "CN_LIST2"}, {"rank": 30, "country": "중국", "hs": "7308", "product": "철강구조물", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.5205, "EJ": 0.1193, "RiskScore": 0.3852, "RISK_A": 0.3055, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 30, "rank_a": 43, "event": "CN_LIST2"}, {"rank": 31, "country": "중국", "hs": "8443", "product": "인쇄기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.4826, "EJ": 0.0, "RiskScore": 0.3663, "RISK_A": 0.2564, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 31, "rank_a": 60, "event": "CN_LIST1"}, {"rank": 32, "country": "중국", "hs": "8544", "product": "전선", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.4758, "EJ": 0.5541, "RiskScore": 0.3629, "RISK_A": 0.4203, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 32, "rank_a": 6, "event": "CN_LIST1"}, {"rank": 33, "country": "러시아", "hs": "8471", "product": "컴퓨터", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.3554, "EJ": 0.0, "RiskScore": 0.3527, "RISK_A": 0.2469, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 33, "rank_a": 68, "event": "RU_UKR"}, {"rank": 34, "country": "중국", "hs": "8431", "product": "굴착기부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.4319, "EJ": 0.0, "RiskScore": 0.3409, "RISK_A": 0.2386, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 34, "rank_a": 74, "event": "CN_LIST1"}, {"rank": 35, "country": "베트남", "hs": "8544", "product": "전선", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.2111, "EJ": 0.5541, "RiskScore": 0.3356, "RISK_A": 0.4011, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 35, "rank_a": 8, "event": "VN_LIB"}, {"rank": 36, "country": "태국", "hs": "4011", "product": "자동차타이어", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.3024, "EJ": 0.0, "RiskScore": 0.3312, "RISK_A": 0.2318, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 36, "rank_a": 77, "event": "TH_LIB"}, {"rank": 37, "country": "중국", "hs": "3907", "product": "폴리에스테르", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.393, "EJ": 0.4572, "RiskScore": 0.3215, "RISK_A": 0.3622, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 37, "rank_a": 24, "event": "CN_LIST2"}, {"rank": 38, "country": "중국", "hs": "8507", "product": "이차전지", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3675, "EJ": 0.0, "RiskScore": 0.3087, "RISK_A": 0.2161, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 38, "rank_a": 86, "event": "CN_LIST1"}, {"rank": 39, "country": "중국", "hs": "8414", "product": "압축기/환풍기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3659, "EJ": 0.0, "RiskScore": 0.308, "RISK_A": 0.2156, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 39, "rank_a": 87, "event": "CN_LIST1"}, {"rank": 40, "country": "중국", "hs": "9032", "product": "자동제어기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3555, "EJ": 0.0, "RiskScore": 0.3027, "RISK_A": 0.2119, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 40, "rank_a": 91, "event": "CN_LIST1"}, {"rank": 41, "country": "중국", "hs": "8525", "product": "방송카메라", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3512, "EJ": 0.281, "RiskScore": 0.3006, "RISK_A": 0.2947, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 41, "rank_a": 47, "event": "CN_LIST1"}, {"rank": 42, "country": "러시아", "hs": "2710", "product": "석유류", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.2439, "EJ": 0.0, "RiskScore": 0.2969, "RISK_A": 0.2079, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 42, "rank_a": 94, "event": "RU_UKR"}, {"rank": 43, "country": "중국", "hs": "8543", "product": "전기기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3412, "EJ": 0.5133, "RiskScore": 0.2956, "RISK_A": 0.3609, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 43, "rank_a": 25, "event": "CN_LIST1"}, {"rank": 44, "country": "러시아", "hs": "7208", "product": "열연강판", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.2339, "EJ": 0.0, "RiskScore": 0.2919, "RISK_A": 0.2044, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 44, "rank_a": 95, "event": "RU_UKR"}, {"rank": 45, "country": "중국", "hs": "8419", "product": "열처리기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3174, "EJ": 0.1839, "RiskScore": 0.2837, "RISK_A": 0.2538, "risk_grade": "고위험", "grade_a": "관찰", "rank_b": 45, "rank_a": 65, "event": "CN_LIST1"}, {"rank": 46, "country": "중국", "hs": "6307", "product": "기타섬유", "tariff_rate": "50%", "effective_date": "2024-09-27", "TP": 0.5, "SV": 0.0654, "EJ": 0.6008, "RiskScore": 0.2827, "RISK_A": 0.3781, "risk_grade": "고위험", "grade_a": "고위험", "rank_b": 46, "rank_a": 17, "event": "CN_2024"}, {"rank": 47, "country": "중국", "hs": "8482", "product": "베어링", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.3146, "EJ": 0.0717, "RiskScore": 0.2823, "RISK_A": 0.2191, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 47, "rank_a": 83, "event": "CN_LIST1"}, {"rank": 48, "country": "중국", "hs": "3920", "product": "3920", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.3128, "EJ": 0.1797, "RiskScore": 0.2814, "RISK_A": 0.2509, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 48, "rank_a": 66, "event": "CN_LIST2"}, {"rank": 49, "country": "중국", "hs": "8537", "product": "배전반", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.2966, "EJ": 0.3969, "RiskScore": 0.2733, "RISK_A": 0.3104, "risk_grade": "관찰", "grade_a": "고위험", "rank_b": 49, "rank_a": 41, "event": "CN_LIST1"}, {"rank": 50, "country": "중국", "hs": "7408", "product": "구리선", "tariff_rate": "25%", "effective_date": "2018-09-24", "TP": 0.25, "SV": 0.2762, "EJ": 0.0, "RiskScore": 0.2631, "RISK_A": 0.1842, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 50, "rank_a": 103, "event": "OTHER"}, {"rank": 51, "country": "중국", "hs": "8413", "product": "펌프", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.2754, "EJ": 0.0808, "RiskScore": 0.2627, "RISK_A": 0.2081, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 51, "rank_a": 93, "event": "CN_LIST1"}, {"rank": 52, "country": "태국", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.1396, "EJ": 0.5289, "RiskScore": 0.2498, "RISK_A": 0.3335, "risk_grade": "관찰", "grade_a": "고위험", "rank_b": 52, "rank_a": 33, "event": "TH_LIB"}, {"rank": 53, "country": "캄보디아", "hs": "6110", "product": "니트의류", "tariff_rate": "49%", "effective_date": "2025-04-09", "TP": 0.49, "SV": 0.0022, "EJ": 0.0007, "RiskScore": 0.2461, "RISK_A": 0.1725, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 53, "rank_a": 112, "event": "KH_LIB"}, {"rank": 54, "country": "중국", "hs": "8538", "product": "8538", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.2412, "EJ": 0.0, "RiskScore": 0.2456, "RISK_A": 0.1719, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 54, "rank_a": 115, "event": "CN_LIST1"}, {"rank": 55, "country": "캄보디아", "hs": "6403", "product": "신발", "tariff_rate": "49%", "effective_date": "2025-04-09", "TP": 0.49, "SV": 0.0005, "EJ": 0.4139, "RiskScore": 0.2452, "RISK_A": 0.2959, "risk_grade": "관찰", "grade_a": "고위험", "rank_b": 55, "rank_a": 46, "event": "KH_LIB"}, {"rank": 56, "country": "캄보디아", "hs": "6203", "product": "남성의류", "tariff_rate": "49%", "effective_date": "2025-04-09", "TP": 0.49, "SV": 0.0003, "EJ": 0.0, "RiskScore": 0.2452, "RISK_A": 0.1716, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 56, "rank_a": 116, "event": "KH_LIB"}, {"rank": 57, "country": "캄보디아", "hs": "6204", "product": "여성의류", "tariff_rate": "49%", "effective_date": "2025-04-09", "TP": 0.49, "SV": 0.0003, "EJ": 0.3098, "RiskScore": 0.2452, "RISK_A": 0.2645, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 57, "rank_a": 59, "event": "KH_LIB"}, {"rank": 58, "country": "캄보디아", "hs": "6109", "product": "6109", "tariff_rate": "49%", "effective_date": "2025-04-09", "TP": 0.49, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.245, "RISK_A": 0.1715, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 58, "rank_a": 117, "event": "KH_LIB"}, {"rank": 59, "country": "중국", "hs": "8708", "product": "자동차부품", "tariff_rate": "25%", "effective_date": "2018-09-24", "TP": 0.25, "SV": 0.2399, "EJ": 0.0, "RiskScore": 0.245, "RISK_A": 0.1715, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 59, "rank_a": 118, "event": "OTHER"}, {"rank": 60, "country": "중국", "hs": "8421", "product": "여과기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.2362, "EJ": 0.0, "RiskScore": 0.2431, "RISK_A": 0.1702, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 60, "rank_a": 120, "event": "CN_LIST1"}, {"rank": 61, "country": "중국", "hs": "3921", "product": "3921", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.236, "EJ": 0.4013, "RiskScore": 0.243, "RISK_A": 0.2905, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 61, "rank_a": 49, "event": "CN_LIST2"}, {"rank": 62, "country": "러시아", "hs": "8517", "product": "통신기기", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.1309, "EJ": 0.0, "RiskScore": 0.2404, "RISK_A": 0.1683, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 62, "rank_a": 121, "event": "RU_UKR"}, {"rank": 63, "country": "중국", "hs": "8483", "product": "기어/풀리", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.2264, "EJ": 0.0, "RiskScore": 0.2382, "RISK_A": 0.1667, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 63, "rank_a": 123, "event": "CN_LIST1"}, {"rank": 64, "country": "중국", "hs": "8428", "product": "기타하역기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.2244, "EJ": 0.5254, "RiskScore": 0.2372, "RISK_A": 0.3237, "risk_grade": "관찰", "grade_a": "고위험", "rank_b": 64, "rank_a": 36, "event": "CN_LIST1"}, {"rank": 65, "country": "베트남", "hs": "8517", "product": "통신기기", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0045, "EJ": 0.0, "RiskScore": 0.2323, "RISK_A": 0.1626, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 65, "rank_a": 129, "event": "VN_LIB"}, {"rank": 66, "country": "베트남", "hs": "8542", "product": "반도체", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0009, "EJ": 0.312, "RiskScore": 0.2304, "RISK_A": 0.2549, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 66, "rank_a": 62, "event": "VN_LIB"}, {"rank": 67, "country": "베트남", "hs": "8471", "product": "컴퓨터", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0009, "EJ": 0.0, "RiskScore": 0.2304, "RISK_A": 0.1613, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 67, "rank_a": 131, "event": "VN_LIB"}, {"rank": 68, "country": "베트남", "hs": "6110", "product": "니트의류", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0005, "EJ": 0.0007, "RiskScore": 0.2303, "RISK_A": 0.1614, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 68, "rank_a": 130, "event": "VN_LIB"}, {"rank": 69, "country": "베트남", "hs": "6403", "product": "신발", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0001, "EJ": 0.4139, "RiskScore": 0.2301, "RISK_A": 0.2852, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 69, "rank_a": 54, "event": "VN_LIB"}, {"rank": 70, "country": "베트남", "hs": "6203", "product": "남성의류", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0001, "EJ": 0.0, "RiskScore": 0.2301, "RISK_A": 0.1611, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 70, "rank_a": 132, "event": "VN_LIB"}, {"rank": 71, "country": "베트남", "hs": "9401", "product": "9401", "tariff_rate": "46%", "effective_date": "2025-04-09", "TP": 0.46, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.23, "RISK_A": 0.161, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 71, "rank_a": 133, "event": "VN_LIB"}, {"rank": 72, "country": "러시아", "hs": "8507", "product": "이차전지", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.0868, "EJ": 0.0, "RiskScore": 0.2184, "RISK_A": 0.1529, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 72, "rank_a": 139, "event": "RU_UKR"}, {"rank": 73, "country": "중국", "hs": "8409", "product": "엔진부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1841, "EJ": 0.0, "RiskScore": 0.217, "RISK_A": 0.1519, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 73, "rank_a": 140, "event": "CN_LIST1"}, {"rank": 74, "country": "중국", "hs": "8532", "product": "콘덴서", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1533, "EJ": 0.3819, "RiskScore": 0.2016, "RISK_A": 0.2557, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 74, "rank_a": 61, "event": "CN_LIST1"}, {"rank": 75, "country": "중국", "hs": "8527", "product": "라디오", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1477, "EJ": 0.5997, "RiskScore": 0.1988, "RISK_A": 0.3191, "risk_grade": "관찰", "grade_a": "고위험", "rank_b": 75, "rank_a": 37, "event": "CN_LIST1"}, {"rank": 76, "country": "중국", "hs": "3903", "product": "3903", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.1469, "EJ": 0.0974, "RiskScore": 0.1984, "RISK_A": 0.1681, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 76, "rank_a": 122, "event": "CN_LIST2"}, {"rank": 77, "country": "중국", "hs": "8479", "product": "기타기계", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1468, "EJ": 0.0, "RiskScore": 0.1984, "RISK_A": 0.1389, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 77, "rank_a": 143, "event": "CN_LIST1"}, {"rank": 78, "country": "중국", "hs": "8402", "product": "보일러", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1431, "EJ": 0.0, "RiskScore": 0.1966, "RISK_A": 0.1376, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 78, "rank_a": 144, "event": "CN_LIST1"}, {"rank": 79, "country": "중국", "hs": "8408", "product": "디젤엔진", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1422, "EJ": 0.0635, "RiskScore": 0.1961, "RISK_A": 0.1563, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 79, "rank_a": 137, "event": "CN_LIST1"}, {"rank": 80, "country": "중국", "hs": "8412", "product": "기타엔진", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1343, "EJ": 0.2656, "RiskScore": 0.1921, "RISK_A": 0.2142, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 80, "rank_a": 89, "event": "CN_LIST1"}, {"rank": 81, "country": "중국", "hs": "8429", "product": "불도저", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1317, "EJ": 0.1373, "RiskScore": 0.1908, "RISK_A": 0.1748, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 81, "rank_a": 109, "event": "CN_LIST1"}, {"rank": 82, "country": "중국", "hs": "8407", "product": "불꽃점화엔진", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1277, "EJ": 0.2698, "RiskScore": 0.1888, "RISK_A": 0.2131, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 82, "rank_a": 90, "event": "CN_LIST1"}, {"rank": 83, "country": "중국", "hs": "8480", "product": "8480", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1248, "EJ": 0.0906, "RiskScore": 0.1874, "RISK_A": 0.1584, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 83, "rank_a": 136, "event": "CN_LIST1"}, {"rank": 84, "country": "중국", "hs": "8477", "product": "8477", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1245, "EJ": 0.116, "RiskScore": 0.1872, "RISK_A": 0.1659, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 84, "rank_a": 125, "event": "CN_LIST1"}, {"rank": 85, "country": "중국", "hs": "8505", "product": "전자석", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1229, "EJ": 0.1385, "RiskScore": 0.1865, "RISK_A": 0.1721, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 85, "rank_a": 114, "event": "CN_LIST1"}, {"rank": 86, "country": "러시아", "hs": "8708", "product": "자동차부품", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.0208, "EJ": 0.0, "RiskScore": 0.1854, "RISK_A": 0.1298, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 86, "rank_a": 153, "event": "RU_UKR"}, {"rank": 87, "country": "중국", "hs": "8803", "product": "항공기부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.1142, "EJ": 0.0, "RiskScore": 0.1821, "RISK_A": 0.1275, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 87, "rank_a": 156, "event": "CN_LIST1"}, {"rank": 88, "country": "러시아", "hs": "8411", "product": "가스터빈", "tariff_rate": "35%", "effective_date": "2022-02-24", "TP": 0.35, "SV": 0.0141, "EJ": 0.0, "RiskScore": 0.182, "RISK_A": 0.1274, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 88, "rank_a": 157, "event": "RU_UKR"}, {"rank": 89, "country": "대만", "hs": "8541", "product": "다이오드", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0434, "EJ": 0.0084, "RiskScore": 0.1817, "RISK_A": 0.1297, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 89, "rank_a": 154, "event": "TW_LIB"}, {"rank": 90, "country": "태국", "hs": "8708", "product": "자동차부품", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.0019, "EJ": 0.0193, "RiskScore": 0.1809, "RISK_A": 0.1325, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 90, "rank_a": 148, "event": "TH_LIB"}, {"rank": 91, "country": "태국", "hs": "8542", "product": "반도체", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.0016, "EJ": 0.312, "RiskScore": 0.1808, "RISK_A": 0.2202, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 91, "rank_a": 81, "event": "TH_LIB"}, {"rank": 92, "country": "태국", "hs": "8471", "product": "컴퓨터", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.0013, "EJ": 0.0, "RiskScore": 0.1807, "RISK_A": 0.1265, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 92, "rank_a": 158, "event": "TH_LIB"}, {"rank": 93, "country": "태국", "hs": "7210", "product": "도금강판", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.0001, "EJ": 0.0198, "RiskScore": 0.18, "RISK_A": 0.132, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 93, "rank_a": 149, "event": "TH_LIB"}, {"rank": 94, "country": "태국", "hs": "7208", "product": "열연강판", "tariff_rate": "36%", "effective_date": "2025-04-09", "TP": 0.36, "SV": 0.0001, "EJ": 0.0261, "RiskScore": 0.18, "RISK_A": 0.1338, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 94, "rank_a": 147, "event": "TH_LIB"}, {"rank": 95, "country": "대만", "hs": "8542", "product": "반도체", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.037, "EJ": 0.312, "RiskScore": 0.1785, "RISK_A": 0.2185, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 95, "rank_a": 84, "event": "TW_LIB"}, {"rank": 96, "country": "중국", "hs": "8503", "product": "발전기부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0993, "EJ": 0.0, "RiskScore": 0.1746, "RISK_A": 0.1223, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 96, "rank_a": 162, "event": "CN_LIST1"}, {"rank": 97, "country": "중국", "hs": "3919", "product": "3919", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0911, "EJ": 0.3485, "RiskScore": 0.1706, "RISK_A": 0.2239, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 97, "rank_a": 80, "event": "CN_LIST2"}, {"rank": 98, "country": "대만", "hs": "8471", "product": "컴퓨터", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0208, "EJ": 0.0, "RiskScore": 0.1704, "RISK_A": 0.1193, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 98, "rank_a": 164, "event": "TW_LIB"}, {"rank": 99, "country": "중국", "hs": "8427", "product": "8427", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0906, "EJ": 0.493, "RiskScore": 0.1703, "RISK_A": 0.2671, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 99, "rank_a": 58, "event": "CN_LIST1"}, {"rank": 100, "country": "중국", "hs": "8466", "product": "공작기계부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0857, "EJ": 0.2301, "RiskScore": 0.1678, "RISK_A": 0.1865, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 100, "rank_a": 102, "event": "CN_LIST1"}, {"rank": 101, "country": "중국", "hs": "8422", "product": "세척기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0843, "EJ": 0.4166, "RiskScore": 0.1671, "RISK_A": 0.242, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 101, "rank_a": 72, "event": "CN_LIST1"}, {"rank": 102, "country": "중국", "hs": "8526", "product": "8526", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0836, "EJ": 0.4056, "RiskScore": 0.1668, "RISK_A": 0.2384, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 102, "rank_a": 75, "event": "CN_LIST1"}, {"rank": 103, "country": "중국", "hs": "8539", "product": "램프", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0831, "EJ": 0.0427, "RiskScore": 0.1666, "RISK_A": 0.1294, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 103, "rank_a": 155, "event": "CN_LIST1"}, {"rank": 104, "country": "중국", "hs": "8426", "product": "크레인", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0831, "EJ": 0.0, "RiskScore": 0.1666, "RISK_A": 0.1166, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 104, "rank_a": 165, "event": "CN_LIST1"}, {"rank": 105, "country": "중국", "hs": "8424", "product": "분사기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.083, "EJ": 0.5759, "RiskScore": 0.1665, "RISK_A": 0.2893, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 105, "rank_a": 51, "event": "CN_LIST1"}, {"rank": 106, "country": "중국", "hs": "3909", "product": "3909", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0824, "EJ": 0.27, "RiskScore": 0.1662, "RISK_A": 0.1974, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 106, "rank_a": 98, "event": "CN_LIST2"}, {"rank": 107, "country": "대만", "hs": "8536", "product": "전기개폐기", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0047, "EJ": 0.1721, "RiskScore": 0.1623, "RISK_A": 0.1653, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 107, "rank_a": 126, "event": "TW_LIB"}, {"rank": 108, "country": "인도네시아", "hs": "8471", "product": "컴퓨터", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0028, "EJ": 0.0, "RiskScore": 0.1614, "RISK_A": 0.113, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 108, "rank_a": 166, "event": "ID_LIB"}, {"rank": 109, "country": "인도네시아", "hs": "6403", "product": "신발", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0017, "EJ": 0.4139, "RiskScore": 0.1608, "RISK_A": 0.2368, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 109, "rank_a": 76, "event": "ID_LIB"}, {"rank": 110, "country": "인도네시아", "hs": "7208", "product": "열연강판", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0003, "EJ": 0.0261, "RiskScore": 0.1601, "RISK_A": 0.1199, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 110, "rank_a": 163, "event": "ID_LIB"}, {"rank": 111, "country": "인도네시아", "hs": "4001", "product": "4001", "tariff_rate": "32%", "effective_date": "2025-04-09", "TP": 0.32, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.16, "RISK_A": 0.112, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 111, "rank_a": 167, "event": "ID_LIB"}, {"rank": 112, "country": "중국", "hs": "8511", "product": "점화장치", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0681, "EJ": 0.2965, "RiskScore": 0.159, "RISK_A": 0.2003, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 112, "rank_a": 97, "event": "CN_LIST2"}, {"rank": 113, "country": "중국", "hs": "8472", "product": "8472", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0676, "EJ": 0.2117, "RiskScore": 0.1588, "RISK_A": 0.1746, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 113, "rank_a": 110, "event": "CN_LIST1"}, {"rank": 114, "country": "중국", "hs": "3908", "product": "3908", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0646, "EJ": 0.31, "RiskScore": 0.1573, "RISK_A": 0.2031, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 114, "rank_a": 96, "event": "CN_LIST2"}, {"rank": 115, "country": "중국", "hs": "8467", "product": "공구", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.063, "EJ": 0.1856, "RiskScore": 0.1565, "RISK_A": 0.1652, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 115, "rank_a": 127, "event": "CN_LIST1"}, {"rank": 116, "country": "중국", "hs": "8515", "product": "용접기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0607, "EJ": 0.4846, "RiskScore": 0.1553, "RISK_A": 0.2541, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 116, "rank_a": 63, "event": "CN_LIST1"}, {"rank": 117, "country": "중국", "hs": "3911", "product": "3911", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0601, "EJ": 0.1327, "RiskScore": 0.155, "RISK_A": 0.1484, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 117, "rank_a": 142, "event": "CN_LIST2"}, {"rank": 118, "country": "중국", "hs": "3901", "product": "폴리에틸렌", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0591, "EJ": 0.371, "RiskScore": 0.1545, "RISK_A": 0.2195, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 118, "rank_a": 82, "event": "CN_LIST2"}, {"rank": 119, "country": "중국", "hs": "8486", "product": "반도체제조장비", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.056, "EJ": 0.0, "RiskScore": 0.153, "RISK_A": 0.1071, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 119, "rank_a": 168, "event": "CN_LIST2"}, {"rank": 120, "country": "중국", "hs": "3910", "product": "3910", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0505, "EJ": 0.219, "RiskScore": 0.1502, "RISK_A": 0.1709, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 120, "rank_a": 119, "event": "CN_LIST2"}, {"rank": 121, "country": "중국", "hs": "3906", "product": "3906", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.05, "EJ": 0.418, "RiskScore": 0.15, "RISK_A": 0.2304, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 121, "rank_a": 78, "event": "CN_LIST2"}, {"rank": 122, "country": "중국", "hs": "8458", "product": "8458", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.048, "EJ": 0.1551, "RiskScore": 0.149, "RISK_A": 0.1508, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 122, "rank_a": 141, "event": "CN_LIST1"}, {"rank": 123, "country": "중국", "hs": "8462", "product": "단조기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0464, "EJ": 0.1015, "RiskScore": 0.1482, "RISK_A": 0.1342, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 123, "rank_a": 146, "event": "CN_LIST1"}, {"rank": 124, "country": "중국", "hs": "8533", "product": "8533", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0459, "EJ": 0.0901, "RiskScore": 0.1479, "RISK_A": 0.1306, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 124, "rank_a": 152, "event": "CN_LIST1"}, {"rank": 125, "country": "중국", "hs": "3902", "product": "폴리프로필렌", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0452, "EJ": 0.2492, "RiskScore": 0.1476, "RISK_A": 0.1781, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 125, "rank_a": 106, "event": "CN_LIST2"}, {"rank": 126, "country": "중국", "hs": "3904", "product": "PVC", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0452, "EJ": 0.0, "RiskScore": 0.1476, "RISK_A": 0.1033, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 126, "rank_a": 171, "event": "CN_LIST2"}, {"rank": 127, "country": "중국", "hs": "3917", "product": "3917", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0408, "EJ": 0.3867, "RiskScore": 0.1454, "RISK_A": 0.2178, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 127, "rank_a": 85, "event": "CN_LIST2"}, {"rank": 128, "country": "중국", "hs": "8457", "product": "8457", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0397, "EJ": 0.2421, "RiskScore": 0.1449, "RISK_A": 0.174, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 128, "rank_a": 111, "event": "CN_LIST1"}, {"rank": 129, "country": "중국", "hs": "8607", "product": "철도차량부품", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.037, "EJ": 0.0, "RiskScore": 0.1435, "RISK_A": 0.1004, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 129, "rank_a": 172, "event": "CN_LIST1"}, {"rank": 130, "country": "중국", "hs": "8506", "product": "8506", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0363, "EJ": 0.257, "RiskScore": 0.1431, "RISK_A": 0.1773, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 130, "rank_a": 107, "event": "CN_LIST1"}, {"rank": 131, "country": "중국", "hs": "8425", "product": "권양기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0349, "EJ": 0.0224, "RiskScore": 0.1424, "RISK_A": 0.1064, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 131, "rank_a": 169, "event": "CN_LIST1"}, {"rank": 132, "country": "중국", "hs": "8456", "product": "8456", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0336, "EJ": 0.6399, "RiskScore": 0.1418, "RISK_A": 0.2912, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 132, "rank_a": 48, "event": "CN_LIST1"}, {"rank": 133, "country": "중국", "hs": "8455", "product": "압연기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0322, "EJ": 0.9216, "RiskScore": 0.1411, "RISK_A": 0.3752, "risk_grade": "관찰", "grade_a": "고위험", "rank_b": 133, "rank_a": 20, "event": "CN_LIST1"}, {"rank": 134, "country": "중국", "hs": "8514", "product": "전기로", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0313, "EJ": 0.2012, "RiskScore": 0.1406, "RISK_A": 0.1588, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 134, "rank_a": 134, "event": "CN_LIST1"}, {"rank": 135, "country": "중국", "hs": "8535", "product": "8535", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0293, "EJ": 0.2029, "RiskScore": 0.1396, "RISK_A": 0.1586, "risk_grade": "관찰", "grade_a": "관찰", "rank_b": 135, "rank_a": 135, "event": "CN_LIST1"}, {"rank": 136, "country": "중국", "hs": "8432", "product": "8432", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0291, "EJ": 0.0, "RiskScore": 0.1396, "RISK_A": 0.0977, "risk_grade": "관찰", "grade_a": "정상", "rank_b": 136, "rank_a": 173, "event": "CN_LIST1"}, {"rank": 137, "country": "중국", "hs": "8802", "product": "항공기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0288, "EJ": 0.1223, "RiskScore": 0.1394, "RISK_A": 0.1343, "risk_grade": "정상", "grade_a": "정상", "rank_b": 137, "rank_a": 145, "event": "CN_LIST1"}, {"rank": 138, "country": "중국", "hs": "3912", "product": "3912", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0273, "EJ": 0.2505, "RiskScore": 0.1386, "RISK_A": 0.1722, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 138, "rank_a": 113, "event": "CN_LIST2"}, {"rank": 139, "country": "중국", "hs": "8487", "product": "8487", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0251, "EJ": 0.004, "RiskScore": 0.1376, "RISK_A": 0.0975, "risk_grade": "정상", "grade_a": "정상", "rank_b": 139, "rank_a": 174, "event": "CN_LIST1"}, {"rank": 140, "country": "중국", "hs": "8423", "product": "8423", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.025, "EJ": 0.3303, "RiskScore": 0.1375, "RISK_A": 0.1954, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 140, "rank_a": 99, "event": "CN_LIST1"}, {"rank": 141, "country": "중국", "hs": "8441", "product": "제지기계", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0227, "EJ": 0.2371, "RiskScore": 0.1363, "RISK_A": 0.1666, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 141, "rank_a": 124, "event": "CN_LIST1"}, {"rank": 142, "country": "중국", "hs": "8502", "product": "발전기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0218, "EJ": 0.0, "RiskScore": 0.1359, "RISK_A": 0.0951, "risk_grade": "정상", "grade_a": "정상", "rank_b": 142, "rank_a": 177, "event": "CN_LIST1"}, {"rank": 143, "country": "중국", "hs": "8609", "product": "8609", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0214, "EJ": 0.4821, "RiskScore": 0.1357, "RISK_A": 0.2396, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 143, "rank_a": 73, "event": "CN_LIST2"}, {"rank": 144, "country": "중국", "hs": "8484", "product": "가스켓", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0188, "EJ": 0.0088, "RiskScore": 0.1344, "RISK_A": 0.0967, "risk_grade": "정상", "grade_a": "정상", "rank_b": 144, "rank_a": 175, "event": "CN_LIST1"}, {"rank": 145, "country": "중국", "hs": "8711", "product": "8711", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0186, "EJ": 0.0, "RiskScore": 0.1343, "RISK_A": 0.094, "risk_grade": "정상", "grade_a": "정상", "rank_b": 145, "rank_a": 179, "event": "CN_LIST1"}, {"rank": 146, "country": "중국", "hs": "8430", "product": "8430", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0185, "EJ": 1.0, "RiskScore": 0.1343, "RISK_A": 0.394, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 146, "rank_a": 9, "event": "CN_LIST1"}, {"rank": 147, "country": "중국", "hs": "8474", "product": "선별기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0171, "EJ": 0.2773, "RiskScore": 0.1336, "RISK_A": 0.1767, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 147, "rank_a": 108, "event": "CN_LIST1"}, {"rank": 148, "country": "중국", "hs": "8701", "product": "트랙터", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0158, "EJ": 0.3179, "RiskScore": 0.1329, "RISK_A": 0.1884, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 148, "rank_a": 101, "event": "CN_LIST1"}, {"rank": 149, "country": "중국", "hs": "8404", "product": "8404", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0155, "EJ": 0.0066, "RiskScore": 0.1328, "RISK_A": 0.0949, "risk_grade": "정상", "grade_a": "정상", "rank_b": 149, "rank_a": 178, "event": "CN_LIST1"}, {"rank": 150, "country": "중국", "hs": "8459", "product": "8459", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0153, "EJ": 0.0, "RiskScore": 0.1326, "RISK_A": 0.0929, "risk_grade": "정상", "grade_a": "정상", "rank_b": 150, "rank_a": 180, "event": "CN_LIST1"}, {"rank": 151, "country": "중국", "hs": "8475", "product": "8475", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0144, "EJ": 0.0, "RiskScore": 0.1322, "RISK_A": 0.0925, "risk_grade": "정상", "grade_a": "정상", "rank_b": 151, "rank_a": 181, "event": "CN_LIST1"}, {"rank": 152, "country": "중국", "hs": "8438", "product": "8438", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0133, "EJ": 0.5049, "RiskScore": 0.1316, "RISK_A": 0.2436, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 152, "rank_a": 70, "event": "CN_LIST1"}, {"rank": 153, "country": "중국", "hs": "4012", "product": "타이어재생", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0125, "EJ": 0.0, "RiskScore": 0.1313, "RISK_A": 0.0919, "risk_grade": "정상", "grade_a": "정상", "rank_b": 153, "rank_a": 182, "event": "CN_LIST1"}, {"rank": 154, "country": "중국", "hs": "8436", "product": "8436", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0109, "EJ": 0.6134, "RiskScore": 0.1305, "RISK_A": 0.2753, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 154, "rank_a": 57, "event": "CN_LIST1"}, {"rank": 155, "country": "중국", "hs": "8417", "product": "8417", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0098, "EJ": 0.6176, "RiskScore": 0.1299, "RISK_A": 0.2762, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 155, "rank_a": 56, "event": "CN_LIST1"}, {"rank": 156, "country": "중국", "hs": "8461", "product": "8461", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0088, "EJ": 0.635, "RiskScore": 0.1294, "RISK_A": 0.2811, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 156, "rank_a": 55, "event": "CN_LIST1"}, {"rank": 157, "country": "중국", "hs": "8406", "product": "증기터빈", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0085, "EJ": 0.0, "RiskScore": 0.1293, "RISK_A": 0.0905, "risk_grade": "정상", "grade_a": "정상", "rank_b": 157, "rank_a": 185, "event": "CN_LIST1"}, {"rank": 158, "country": "중국", "hs": "3811", "product": "첨가제", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0082, "EJ": 1.0, "RiskScore": 0.1291, "RISK_A": 0.3904, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 158, "rank_a": 11, "event": "CN_LIST2"}, {"rank": 159, "country": "중국", "hs": "8460", "product": "8460", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.008, "EJ": 0.0, "RiskScore": 0.129, "RISK_A": 0.0903, "risk_grade": "정상", "grade_a": "정상", "rank_b": 159, "rank_a": 186, "event": "CN_LIST1"}, {"rank": 160, "country": "중국", "hs": "8433", "product": "8433", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0076, "EJ": 1.0, "RiskScore": 0.1288, "RISK_A": 0.3902, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 160, "rank_a": 12, "event": "CN_LIST1"}, {"rank": 161, "country": "중국", "hs": "8465", "product": "8465", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0076, "EJ": 0.1385, "RiskScore": 0.1288, "RISK_A": 0.1317, "risk_grade": "정상", "grade_a": "정상", "rank_b": 161, "rank_a": 150, "event": "CN_LIST1"}, {"rank": 162, "country": "중국", "hs": "8463", "product": "기타금속가공기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0076, "EJ": 0.0, "RiskScore": 0.1288, "RISK_A": 0.0902, "risk_grade": "정상", "grade_a": "정상", "rank_b": 162, "rank_a": 187, "event": "CN_LIST1"}, {"rank": 163, "country": "중국", "hs": "8468", "product": "납땜기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0073, "EJ": 0.0, "RiskScore": 0.1286, "RISK_A": 0.0901, "risk_grade": "정상", "grade_a": "정상", "rank_b": 163, "rank_a": 188, "event": "CN_LIST1"}, {"rank": 164, "country": "중국", "hs": "8464", "product": "8464", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0069, "EJ": 0.4503, "RiskScore": 0.1285, "RISK_A": 0.225, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 164, "rank_a": 79, "event": "CN_LIST1"}, {"rank": 165, "country": "중국", "hs": "3905", "product": "3905", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0068, "EJ": 0.0, "RiskScore": 0.1284, "RISK_A": 0.0899, "risk_grade": "정상", "grade_a": "정상", "rank_b": 165, "rank_a": 189, "event": "CN_LIST2"}, {"rank": 166, "country": "중국", "hs": "8454", "product": "금속주조기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0065, "EJ": 1.0, "RiskScore": 0.1283, "RISK_A": 0.3898, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 166, "rank_a": 13, "event": "CN_LIST1"}, {"rank": 167, "country": "중국", "hs": "3914", "product": "3914", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0063, "EJ": 0.7504, "RiskScore": 0.1281, "RISK_A": 0.3148, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 167, "rank_a": 38, "event": "CN_LIST2"}, {"rank": 168, "country": "중국", "hs": "8709", "product": "지게차", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0063, "EJ": 0.0471, "RiskScore": 0.1281, "RISK_A": 0.1038, "risk_grade": "정상", "grade_a": "정상", "rank_b": 168, "rank_a": 170, "event": "CN_LIST1"}, {"rank": 169, "country": "중국", "hs": "8405", "product": "8405", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0056, "EJ": 0.246, "RiskScore": 0.1278, "RISK_A": 0.1633, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 169, "rank_a": 128, "event": "CN_LIST1"}, {"rank": 170, "country": "중국", "hs": "8439", "product": "8439", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0052, "EJ": 0.5124, "RiskScore": 0.1276, "RISK_A": 0.2431, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 170, "rank_a": 71, "event": "CN_LIST1"}, {"rank": 171, "country": "중국", "hs": "3913", "product": "3913", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0052, "EJ": 0.5494, "RiskScore": 0.1276, "RISK_A": 0.2541, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 171, "rank_a": 64, "event": "CN_LIST2"}, {"rank": 172, "country": "중국", "hs": "3916", "product": "3916", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0051, "EJ": 0.5326, "RiskScore": 0.1275, "RISK_A": 0.2491, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 172, "rank_a": 67, "event": "CN_LIST2"}, {"rank": 173, "country": "중국", "hs": "3403", "product": "윤활제", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0045, "EJ": 0.3991, "RiskScore": 0.1273, "RISK_A": 0.2088, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 173, "rank_a": 92, "event": "CN_LIST2"}, {"rank": 174, "country": "중국", "hs": "8420", "product": "8420", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0041, "EJ": 0.124, "RiskScore": 0.127, "RISK_A": 0.1261, "risk_grade": "정상", "grade_a": "정상", "rank_b": 174, "rank_a": 160, "event": "CN_LIST1"}, {"rank": 175, "country": "중국", "hs": "8416", "product": "8416", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.004, "EJ": 0.422, "RiskScore": 0.127, "RISK_A": 0.2155, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 175, "rank_a": 88, "event": "CN_LIST1"}, {"rank": 176, "country": "중국", "hs": "8444", "product": "8444", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0037, "EJ": 0.0, "RiskScore": 0.1268, "RISK_A": 0.0888, "risk_grade": "정상", "grade_a": "정상", "rank_b": 176, "rank_a": 190, "event": "CN_LIST1"}, {"rank": 177, "country": "중국", "hs": "8540", "product": "8540", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0033, "EJ": 0.1249, "RiskScore": 0.1267, "RISK_A": 0.1261, "risk_grade": "정상", "grade_a": "정상", "rank_b": 177, "rank_a": 159, "event": "CN_LIST1"}, {"rank": 178, "country": "중국", "hs": "7208", "product": "열연강판", "tariff_rate": "25%", "effective_date": "2018-09-24", "TP": 0.25, "SV": 0.003, "EJ": 0.0261, "RiskScore": 0.1265, "RISK_A": 0.0964, "risk_grade": "정상", "grade_a": "정상", "rank_b": 178, "rank_a": 176, "event": "OTHER"}, {"rank": 179, "country": "중국", "hs": "8442", "product": "8442", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0028, "EJ": 0.3387, "RiskScore": 0.1264, "RISK_A": 0.1901, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 179, "rank_a": 100, "event": "CN_LIST1"}, {"rank": 180, "country": "중국", "hs": "7614", "product": "알루미늄전선", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0026, "EJ": 0.0, "RiskScore": 0.1263, "RISK_A": 0.0884, "risk_grade": "정상", "grade_a": "정상", "rank_b": 180, "rank_a": 191, "event": "CN_LIST2"}, {"rank": 181, "country": "중국", "hs": "8437", "product": "8437", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0025, "EJ": 0.0084, "RiskScore": 0.1263, "RISK_A": 0.0909, "risk_grade": "정상", "grade_a": "정상", "rank_b": 181, "rank_a": 184, "event": "CN_LIST1"}, {"rank": 182, "country": "중국", "hs": "8530", "product": "8530", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0024, "EJ": 0.1215, "RiskScore": 0.1262, "RISK_A": 0.1248, "risk_grade": "정상", "grade_a": "정상", "rank_b": 182, "rank_a": 161, "event": "CN_LIST1"}, {"rank": 183, "country": "중국", "hs": "8704", "product": "화물차", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0018, "EJ": 1.0, "RiskScore": 0.1259, "RISK_A": 0.3881, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 183, "rank_a": 14, "event": "CN_LIST1"}, {"rank": 184, "country": "중국", "hs": "8410", "product": "8410", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0017, "EJ": 0.0, "RiskScore": 0.1258, "RISK_A": 0.0881, "risk_grade": "정상", "grade_a": "정상", "rank_b": 184, "rank_a": 192, "event": "CN_LIST1"}, {"rank": 185, "country": "중국", "hs": "8702", "product": "버스", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0014, "EJ": 0.0, "RiskScore": 0.1257, "RISK_A": 0.088, "risk_grade": "정상", "grade_a": "정상", "rank_b": 185, "rank_a": 193, "event": "CN_LIST1"}, {"rank": 186, "country": "중국", "hs": "8434", "product": "8434", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.001, "EJ": 0.0123, "RiskScore": 0.1255, "RISK_A": 0.0915, "risk_grade": "정상", "grade_a": "정상", "rank_b": 186, "rank_a": 183, "event": "CN_LIST1"}, {"rank": 187, "country": "중국", "hs": "7002", "product": "유리관", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0009, "EJ": 0.3027, "RiskScore": 0.1255, "RISK_A": 0.1786, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 187, "rank_a": 105, "event": "CN_LIST2"}, {"rank": 188, "country": "중국", "hs": "8411", "product": "가스터빈", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0008, "EJ": 0.3212, "RiskScore": 0.1254, "RISK_A": 0.1841, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 188, "rank_a": 104, "event": "CN_LIST1"}, {"rank": 189, "country": "중국", "hs": "8805", "product": "8805", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0007, "EJ": 0.0, "RiskScore": 0.1253, "RISK_A": 0.0877, "risk_grade": "정상", "grade_a": "정상", "rank_b": 189, "rank_a": 194, "event": "CN_LIST1"}, {"rank": 190, "country": "중국", "hs": "7601", "product": "알루미늄괴", "tariff_rate": "25%", "effective_date": "2024-09-27", "TP": 0.25, "SV": 0.0007, "EJ": 0.2268, "RiskScore": 0.1253, "RISK_A": 0.1558, "risk_grade": "정상", "grade_a": "정상", "rank_b": 190, "rank_a": 138, "event": "CN_2024"}, {"rank": 191, "country": "중국", "hs": "2845", "product": "동위원소", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0005, "EJ": 0.5283, "RiskScore": 0.1253, "RISK_A": 0.2462, "risk_grade": "정상", "grade_a": "관찰", "rank_b": 191, "rank_a": 69, "event": "CN_LIST1"}, {"rank": 192, "country": "중국", "hs": "8705", "product": "8705", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0005, "EJ": 0.1466, "RiskScore": 0.1253, "RISK_A": 0.1317, "risk_grade": "정상", "grade_a": "정상", "rank_b": 192, "rank_a": 151, "event": "CN_LIST1"}, {"rank": 193, "country": "중국", "hs": "2504", "product": "흑연", "tariff_rate": "25%", "effective_date": "2026-01-01", "TP": 0.25, "SV": 0.0004, "EJ": 1.0, "RiskScore": 0.1252, "RISK_A": 0.3876, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 193, "rank_a": 15, "event": "OTHER"}, {"rank": 194, "country": "중국", "hs": "7207", "product": "반제품철강", "tariff_rate": "25%", "effective_date": "2018-09-24", "TP": 0.25, "SV": 0.0004, "EJ": 0.0, "RiskScore": 0.1252, "RISK_A": 0.0877, "risk_grade": "정상", "grade_a": "정상", "rank_b": 194, "rank_a": 195, "event": "OTHER"}, {"rank": 195, "country": "중국", "hs": "8401", "product": "원자로", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0002, "EJ": 0.0, "RiskScore": 0.1251, "RISK_A": 0.0876, "risk_grade": "정상", "grade_a": "정상", "rank_b": 195, "rank_a": 196, "event": "CN_LIST1"}, {"rank": 196, "country": "중국", "hs": "8608", "product": "8608", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.886, "RiskScore": 0.125, "RISK_A": 0.3533, "risk_grade": "정상", "grade_a": "고위험", "rank_b": 196, "rank_a": 26, "event": "CN_LIST1"}, {"rank": 197, "country": "중국", "hs": "7206", "product": "철강잉곳", "tariff_rate": "25%", "effective_date": "2024-09-27", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 197, "rank_a": 197, "event": "CN_2024"}, {"rank": 198, "country": "중국", "hs": "9014", "product": "방향측정기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 198, "rank_a": 198, "event": "CN_LIST1"}, {"rank": 199, "country": "중국", "hs": "9012", "product": "9012", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 199, "rank_a": 199, "event": "CN_LIST1"}, {"rank": 200, "country": "중국", "hs": "9021", "product": "의료용기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 200, "rank_a": 200, "event": "CN_LIST1"}, {"rank": 201, "country": "중국", "hs": "9015", "product": "측량기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 201, "rank_a": 201, "event": "CN_LIST1"}, {"rank": 202, "country": "중국", "hs": "8908", "product": "8908", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 202, "rank_a": 202, "event": "CN_LIST1"}, {"rank": 203, "country": "중국", "hs": "9001", "product": "9001", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 203, "rank_a": 203, "event": "CN_LIST2"}, {"rank": 204, "country": "중국", "hs": "8904", "product": "8904", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 204, "rank_a": 204, "event": "CN_LIST1"}, {"rank": 205, "country": "중국", "hs": "8902", "product": "8902", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 205, "rank_a": 205, "event": "CN_LIST1"}, {"rank": 206, "country": "중국", "hs": "8906", "product": "8906", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 206, "rank_a": 206, "event": "CN_LIST1"}, {"rank": 207, "country": "중국", "hs": "8905", "product": "8905", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 207, "rank_a": 207, "event": "CN_LIST1"}, {"rank": 208, "country": "중국", "hs": "8901", "product": "선박", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 208, "rank_a": 208, "event": "CN_LIST1"}, {"rank": 209, "country": "중국", "hs": "8604", "product": "8604", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 209, "rank_a": 209, "event": "CN_LIST1"}, {"rank": 210, "country": "중국", "hs": "8606", "product": "8606", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 210, "rank_a": 210, "event": "CN_LIST2"}, {"rank": 211, "country": "중국", "hs": "8706", "product": "8706", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 211, "rank_a": 211, "event": "CN_LIST1"}, {"rank": 212, "country": "중국", "hs": "8605", "product": "8605", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 212, "rank_a": 212, "event": "CN_LIST2"}, {"rank": 213, "country": "중국", "hs": "8601", "product": "철도기관차", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 213, "rank_a": 213, "event": "CN_LIST1"}, {"rank": 214, "country": "중국", "hs": "8602", "product": "8602", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 214, "rank_a": 214, "event": "CN_LIST2"}, {"rank": 215, "country": "중국", "hs": "8603", "product": "철도차량", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 215, "rank_a": 215, "event": "CN_LIST1"}, {"rank": 216, "country": "중국", "hs": "9002", "product": "렌즈", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 216, "rank_a": 216, "event": "CN_LIST1"}, {"rank": 217, "country": "중국", "hs": "9011", "product": "9011", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 217, "rank_a": 217, "event": "CN_LIST1"}, {"rank": 218, "country": "중국", "hs": "9030", "product": "계측기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 218, "rank_a": 218, "event": "CN_LIST1"}, {"rank": 219, "country": "중국", "hs": "9029", "product": "9029", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 219, "rank_a": 219, "event": "CN_LIST2"}, {"rank": 220, "country": "중국", "hs": "9033", "product": "9033", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 220, "rank_a": 220, "event": "CN_LIST1"}, {"rank": 221, "country": "중국", "hs": "9031", "product": "9031", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 221, "rank_a": 221, "event": "CN_LIST1"}, {"rank": 222, "country": "중국", "hs": "9028", "product": "9028", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 222, "rank_a": 222, "event": "CN_LIST1"}, {"rank": 223, "country": "중국", "hs": "9027", "product": "분석기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 223, "rank_a": 223, "event": "CN_LIST1"}, {"rank": 224, "country": "중국", "hs": "9026", "product": "9026", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 224, "rank_a": 224, "event": "CN_LIST1"}, {"rank": 225, "country": "중국", "hs": "9025", "product": "온도계", "tariff_rate": "25%", "effective_date": "2018-08-23", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 225, "rank_a": 225, "event": "CN_LIST2"}, {"rank": 226, "country": "중국", "hs": "9022", "product": "X선기기", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 226, "rank_a": 226, "event": "CN_LIST1"}, {"rank": 227, "country": "중국", "hs": "9024", "product": "9024", "tariff_rate": "25%", "effective_date": "2018-07-06", "TP": 0.25, "SV": 0.0, "EJ": 0.0, "RiskScore": 0.125, "RISK_A": 0.0875, "risk_grade": "정상", "grade_a": "정상", "rank_b": 227, "rank_a": 227, "event": "CN_LIST1"}];
+const ALERT_DATA = [{"rank_b": 2, "country": "중국", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "25%", "TP": 0.25, "SV": 1.0, "EJ": 0.529, "RISK_B": 0.625, "RISK_A": 0.5962, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 3, "country": "중국", "hs": "9013", "product": "광학기기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.897, "EJ": 0.0, "RISK_B": 0.5737, "RISK_A": 0.4016, "category": "광학·의료·정밀", "event": "CN_LIST1"}, {"rank_b": 4, "country": "중국", "hs": "9018", "product": "의료기기", "tariff_rate": "100%", "TP": 1.0, "SV": 0.12, "EJ": 0.0, "RISK_B": 0.5602, "RISK_A": 0.3921, "category": "광학·의료·정밀", "event": "CN_LIST1"}, {"rank_b": 5, "country": "중국", "hs": "6104", "product": "여성니트", "tariff_rate": "15%", "TP": 0.15, "SV": 0.955, "EJ": 0.0, "RISK_B": 0.5523, "RISK_A": 0.3866, "category": "섬유·의류·신발", "event": "OTHER"}, {"rank_b": 6, "country": "베트남", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "46%", "TP": 0.46, "SV": 0.638, "EJ": 0.529, "RISK_B": 0.5492, "RISK_A": 0.5431, "category": "ICT·전자", "event": "VN_LIB"}, {"rank_b": 7, "country": "중국", "hs": "8541", "product": "다이오드", "tariff_rate": "50%", "TP": 0.5, "SV": 0.579, "EJ": 0.0, "RISK_B": 0.5396, "RISK_A": 0.3777, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 9, "country": "중국", "hs": "6110", "product": "니트의류", "tariff_rate": "15%", "TP": 0.15, "SV": 0.92, "EJ": 0.0, "RISK_B": 0.5348, "RISK_A": 0.3744, "category": "섬유·의류·신발", "event": "OTHER"}, {"rank_b": 10, "country": "중국", "hs": "8471", "product": "컴퓨터", "tariff_rate": "25%", "TP": 0.25, "SV": 0.799, "EJ": 0.0, "RISK_B": 0.5243, "RISK_A": 0.367, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 11, "country": "중국", "hs": "6204", "product": "여성의류", "tariff_rate": "15%", "TP": 0.15, "SV": 0.893, "EJ": 0.0, "RISK_B": 0.5216, "RISK_A": 0.3651, "category": "섬유·의류·신발", "event": "OTHER"}, {"rank_b": 12, "country": "중국", "hs": "8703", "product": "승용차", "tariff_rate": "100%", "TP": 1.0, "SV": 0.002, "EJ": 0.0, "RISK_B": 0.5008, "RISK_A": 0.3505, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 13, "country": "중국", "hs": "7413", "product": "구리편조선", "tariff_rate": "25%", "TP": 0.25, "SV": 0.714, "EJ": 0.0, "RISK_B": 0.4818, "RISK_A": 0.3373, "category": "금속·철강", "event": "OTHER"}, {"rank_b": 14, "country": "중국", "hs": "6203", "product": "남성의류", "tariff_rate": "15%", "TP": 0.15, "SV": 0.789, "EJ": 0.0, "RISK_B": 0.4698, "RISK_A": 0.3288, "category": "섬유·의류·신발", "event": "OTHER"}, {"rank_b": 15, "country": "중국", "hs": "8536", "product": "전기개폐기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.676, "EJ": 0.0, "RISK_B": 0.4628, "RISK_A": 0.3239, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 16, "country": "중국", "hs": "8504", "product": "변압기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.666, "EJ": 0.383, "RISK_B": 0.4582, "RISK_A": 0.4357, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 17, "country": "중국", "hs": "8529", "product": "수신기부품", "tariff_rate": "25%", "TP": 0.25, "SV": 0.646, "EJ": 0.0, "RISK_B": 0.4482, "RISK_A": 0.3137, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 18, "country": "중국", "hs": "6403", "product": "신발", "tariff_rate": "15%", "TP": 0.15, "SV": 0.742, "EJ": 0.0, "RISK_B": 0.4457, "RISK_A": 0.312, "category": "섬유·의류·신발", "event": "OTHER"}, {"rank_b": 19, "country": "중국", "hs": "8501", "product": "전동기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.637, "EJ": 0.087, "RISK_B": 0.4437, "RISK_A": 0.3366, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 21, "country": "러시아", "hs": "7206", "product": "철강잉곳", "tariff_rate": "35%", "TP": 0.35, "SV": 0.5, "EJ": 0.0, "RISK_B": 0.425, "RISK_A": 0.2976, "category": "금속·철강", "event": "RU_UKR"}, {"rank_b": 24, "country": "중국", "hs": "4011", "product": "자동차타이어", "tariff_rate": "25%", "TP": 0.25, "SV": 0.568, "EJ": 0.0, "RISK_B": 0.4091, "RISK_A": 0.2864, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 25, "country": "중국", "hs": "8517", "product": "통신기기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.566, "EJ": 0.0, "RISK_B": 0.4081, "RISK_A": 0.2857, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 26, "country": "중국", "hs": "8481", "product": "밸브", "tariff_rate": "25%", "TP": 0.25, "SV": 0.546, "EJ": 0.192, "RISK_B": 0.3981, "RISK_A": 0.3361, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 27, "country": "대만", "hs": "8473", "product": "컴퓨터부품", "tariff_rate": "32%", "TP": 0.32, "SV": 0.464, "EJ": 0.529, "RISK_B": 0.3917, "RISK_A": 0.4329, "category": "ICT·전자", "event": "TW_LIB"}, {"rank_b": 28, "country": "중국", "hs": "8418", "product": "냉장기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.53, "EJ": 0.225, "RISK_B": 0.3901, "RISK_A": 0.3406, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 29, "country": "중국", "hs": "2710", "product": "석유류", "tariff_rate": "25%", "TP": 0.25, "SV": 0.524, "EJ": 0.235, "RISK_B": 0.387, "RISK_A": 0.3415, "category": "기계·자동차·화학", "event": "CN_LIST2"}, {"rank_b": 30, "country": "중국", "hs": "7308", "product": "철강구조물", "tariff_rate": "25%", "TP": 0.25, "SV": 0.52, "EJ": 0.119, "RISK_B": 0.3852, "RISK_A": 0.3055, "category": "금속·철강", "event": "CN_LIST2"}, {"rank_b": 31, "country": "중국", "hs": "8443", "product": "인쇄기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.483, "EJ": 0.0, "RISK_B": 0.3663, "RISK_A": 0.2564, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 33, "country": "러시아", "hs": "8471", "product": "컴퓨터", "tariff_rate": "35%", "TP": 0.35, "SV": 0.355, "EJ": 0.0, "RISK_B": 0.3527, "RISK_A": 0.2469, "category": "ICT·전자", "event": "RU_UKR"}, {"rank_b": 34, "country": "중국", "hs": "8431", "product": "굴착기부품", "tariff_rate": "25%", "TP": 0.25, "SV": 0.432, "EJ": 0.0, "RISK_B": 0.3409, "RISK_A": 0.2386, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 36, "country": "태국", "hs": "4011", "product": "자동차타이어", "tariff_rate": "36%", "TP": 0.36, "SV": 0.302, "EJ": 0.0, "RISK_B": 0.3312, "RISK_A": 0.2318, "category": "기계·자동차·화학", "event": "TH_LIB"}, {"rank_b": 37, "country": "중국", "hs": "3907", "product": "폴리에스테르", "tariff_rate": "25%", "TP": 0.25, "SV": 0.393, "EJ": 0.457, "RISK_B": 0.3215, "RISK_A": 0.3622, "category": "기계·자동차·화학", "event": "CN_LIST2"}, {"rank_b": 39, "country": "중국", "hs": "8414", "product": "압축기/환풍기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.366, "EJ": 0.0, "RISK_B": 0.308, "RISK_A": 0.2156, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 40, "country": "중국", "hs": "9032", "product": "자동제어기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.355, "EJ": 0.0, "RISK_B": 0.3027, "RISK_A": 0.2119, "category": "광학·의료·정밀", "event": "CN_LIST1"}, {"rank_b": 42, "country": "러시아", "hs": "2710", "product": "석유류", "tariff_rate": "35%", "TP": 0.35, "SV": 0.244, "EJ": 0.0, "RISK_B": 0.2969, "RISK_A": 0.2079, "category": "기계·자동차·화학", "event": "RU_UKR"}, {"rank_b": 43, "country": "중국", "hs": "8543", "product": "전기기기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.341, "EJ": 0.513, "RISK_B": 0.2956, "RISK_A": 0.3609, "category": "ICT·전자", "event": "CN_LIST1"}, {"rank_b": 44, "country": "러시아", "hs": "7208", "product": "열연강판", "tariff_rate": "35%", "TP": 0.35, "SV": 0.234, "EJ": 0.0, "RISK_B": 0.2919, "RISK_A": 0.2044, "category": "금속·철강", "event": "RU_UKR"}, {"rank_b": 45, "country": "중국", "hs": "8419", "product": "열처리기", "tariff_rate": "25%", "TP": 0.25, "SV": 0.317, "EJ": 0.184, "RISK_B": 0.2837, "RISK_A": 0.2538, "category": "기계·자동차·화학", "event": "CN_LIST1"}, {"rank_b": 46, "country": "중국", "hs": "6307", "product": "기타섬유", "tariff_rate": "50%", "TP": 0.5, "SV": 0.065, "EJ": 0.601, "RISK_B": 0.2827, "RISK_A": 0.3781, "category": "섬유·의류·신발", "event": "CN_2024"}];
+const TS_YEARS  = ["2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025"];
+const TS_TREAT  = [18.69, 18.592, 18.603, 18.918, 18.656, 18.247, 18.177, 18.44, 18.569, 18.844, 18.598, 18.755];
+const TS_CTRL   = [15.089, 14.445, 14.921, 16.028, 14.079, 13.119, 12.98, 12.984, 12.758, 14.308, 12.488, 14.556];
+
+const CASES = [
+  // ── 한국 관세청 공식 적발사례 (중국→한국→미국, PRISM 분석 방향 일치) ──
+  { id:'KR-1', match:true, source_type:'관세청', country:'중국', hs_key:'8542',
+    title:'반도체(HS8542) — 중국→한국→홍콩 수출통제 우회',
+    source:'한국 관세청 2024.12 / 조세금융신문',
+    route:'중국 → 한국 → 홍콩(재수출)',
+    decision:'적발 확정 — 3.6만개 51억원, 수출통제 우회',
+    prism_hs:'HS8542', prism_risk_b:0.6656, prism_risk_a:0.4659,
+    grade_b:'고위험', grade_a:'고위험', rank_b:1, rank_a:3,
+    note:'PRISM 모델B 1위(0.6656), 모델A 3위(0.4659) — 두 모델 모두 HIGH. 관세청 적발과 완벽 일치.',
+  },
+  { id:'KR-2', match:true, source_type:'관세청', country:'중국', hs_key:'8525',
+    title:'CCTV카메라(HS8525) — 중국→한국 원산지세탁→미국',
+    source:'한국 관세청 2025.Q1 / Korea Times',
+    route:'중국 → 한국(원산지 허위표기) → 미국',
+    decision:'적발 확정 — 270억원, 원산지 허위표기',
+    prism_hs:'HS8525', prism_risk_b:0.3006, prism_risk_a:0.2947,
+    grade_b:'고위험', grade_a:'관찰', rank_b:41, rank_a:47,
+    note:'PRISM 모델B HIGH(0.3006, 41위). 모델A는 관찰(MED)로 과소평가 → 모델B 개선.',
+  },
+  { id:'KR-3', match:true, source_type:'관세청', country:'중국', hs_key:'8507',
+    title:'이차전지(HS8507) — 중국→한국 포장교체→미국',
+    source:'한국 관세청 2025.01 / 아세안익스프레스',
+    route:'중국 → 한국(포장교체) → 미국',
+    decision:'적발 확정 — 55.8톤 33억원, 25% 관세 회피',
+    prism_hs:'HS8507', prism_risk_b:0.3087, prism_risk_a:0.2161,
+    grade_b:'고위험', grade_a:'관찰', rank_b:38, rank_a:86,
+    note:'모델B HIGH(0.3087, 38위) vs 모델A 관찰(86위) — 48위 상승. 적발사례와 일치.',
+  },
+  { id:'KR-4', match:true, source_type:'관세청', country:'중국', hs_key:'7307',
+    title:'철강플랜지(HS7307) — 중국→한국 각인변조→미국',
+    source:'한국 관세청 2025.09 / 페로타임즈',
+    route:'중국 → 한국(각인 변조) → 미국',
+    decision:'적발 확정 — 6만개 43억원, 반덤핑 257.11% 회피',
+    prism_hs:'HS7307', prism_risk_b:0.4142, prism_risk_a:0.2899,
+    grade_b:'고위험', grade_a:'관찰', rank_b:23, rank_a:50,
+    note:'모델B HIGH(0.4142, 23위) vs 모델A 관찰(50위). 관세청 적발과 일치. 이전 분석에 없던 품목 — 중국 FALLBACK에서 복원.',
+  },
+  // ── Federal Register 공식 판정 ──
+  { id:'C-3', match:'fn', source_type:'FR', country:'중국', hs_key:'7614',
+    title:'알루미늄 전선(HS7614) — 중국→한국→미국',
+    source:'Federal Register 2025-01745 (DoC 2025-01-27)',
+    route:'중국(원자재) → 한국(조립·완성) → 미국',
+    decision:'긍정 확정 — 중국 알루미늄 AD/CVD 우회',
+    prism_hs:'HS7614', prism_risk_b:0.1263, prism_risk_a:0.0884,
+    grade_b:'정상', grade_a:'정상', rank_b:180, rank_a:191,
+    note:'False Negative: 두 모델 모두 정상(LOW). SV≈0 — 통관 단위 분류가 달라 수입량 미포착. DoC AD/CVD는 Section301 외 별도 관세체계. 관련품 HS8544(전선)은 RISK_B=0.363 고위험.',
+  },
+  { id:'C-1', match:false, source_type:'FR', country:null, hs_key:'7210',
+    title:'도금강판 — 한국→베트남→미국',
+    source:'Federal Register 2019-27814 (DoC 2019-12-26)',
+    route:'한국(원산지) → 베트남(가공) → 미국',
+    decision:'긍정 확정 — 한국 CORE AD/CVD 우회',
+    prism_hs:'HS7210', prism_risk_b:0.1800, prism_risk_a:0.1320,
+    grade_b:'관찰', grade_a:'정상', rank_b:93, rank_a:149,
+    note:'방향 역전: 한국이 출발국. PRISM은 X→한국→미국 방향만 분석. 러시아→한국 방향의 유사 품목은 RU_S232 처치군에 포함.',
+  },
+  { id:'C-4', match:null, source_type:'FR', country:null, hs_key:null,
+    title:'도금강판 — 한국→태국→미국 (진행중)',
+    source:'Federal Register 2026-06449 (DoC 2026-04-02)',
+    route:'한국(원산지) → 태국(조립) → 미국',
+    decision:'조회 개시 — 최종 미확정',
+    prism_hs:'HS7210·7225', prism_risk_b:null, prism_risk_a:null,
+    grade_b:null, grade_a:null, rank_b:null, rank_a:null,
+    note:'다단계 우회(한국→태국→미국)는 PRISM 단일 경유 분석 범위 외.',
+  },
+];
+
+const GRADE = { '고위험':['b-hi','d-hi'], '관찰':['b-watch','d-watch'], '정상':['b-ok','d-ok'] };
+const GRADE_COLOR = { '고위험':'#c2410c', '관찰':'#a16207', '정상':'#15803d' };
+const EV_LABEL = {CN_LIST1:'CN·List1 2018',CN_LIST2:'CN·List2 2018',CN_2024:'CN·2024리뷰',
+                   RU_S232:'RU·S232 2018',RU_UKR:'RU·우크라 2022',
+                   VN_LIB:'VN·LibDay 2025',TH_LIB:'TH·LibDay 2025',
+                   KH_LIB:'KH·LibDay 2025',TW_LIB:'TW·LibDay 2025',ID_LIB:'ID·LibDay 2025',
+                   LIB_DAY:'LibDay 2025',OTHER:'기타'};
+
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function initF2() {
+  new Chart(document.getElementById('f2-chart'), {
+    type:'line',
+    data:{ labels:TS_YEARS, datasets:[
+      { label:'처치군(관세 충격 대상)', data:TS_TREAT, borderColor:'#c2410c', backgroundColor:'#c2410c', tension:.25, pointRadius:3, borderWidth:2.5, spanGaps:true },
+      { label:'통제군(비교 품목)', data:TS_CTRL, borderColor:'#5b6068', backgroundColor:'#5b6068', tension:.25, pointRadius:3, borderWidth:2, spanGaps:true },
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{position:'bottom',labels:{boxWidth:14,font:{size:12}}} },
+      scales:{ x:{ticks:{font:{size:11}},grid:{display:false}},
+        y:{ticks:{font:{size:11}},grid:{color:'#f0f0f2'},
+          title:{display:true,text:'log(수출액, USD)',font:{size:11},color:'#8a9099'}} } }
+  });
+  const tp=18.7007, tpo=18.5359, cp=15.1208, cpo=13.4091;
+  const td1=(tpo-tp).toFixed(3), td2=(cpo-cp).toFixed(3), did=1.5469;
+  document.getElementById('f2-did').innerHTML=`
+    <tr><th></th><th>관세 이전 (2014–2017)</th><th>관세 이후 (2018–2026)</th><th>변화 (Δ)</th></tr>
+    <tr><td class="lab">처치군 (38 entity)</td><td>${tp}</td><td>${tpo}</td><td><b>${td1}</b></td></tr>
+    <tr><td class="lab">통제군 (67 entity)</td><td>${cp}</td><td>${cpo}</td><td>${td2}</td></tr>
+    <tr><td class="lab" style="color:var(--risk-hi)">이중차분(DID)</td>
+      <td colspan="2" class="muted" style="text-align:center">(처치군 Δ) − (통제군 Δ)</td>
+      <td><b style="color:var(--risk-hi)">${did}</b></td></tr>`;
+}
+
+function initF1() {
+  const hcnt=RISK_DATA.filter(r=>r.risk_grade==='고위험').length;
+  const mcnt=RISK_DATA.filter(r=>r.risk_grade==='관찰').length;
+  const lcnt=RISK_DATA.filter(r=>r.risk_grade==='정상').length;
+  if(document.getElementById('f1-med-cnt')) document.getElementById('f1-med-cnt').textContent=mcnt;
+  if(document.getElementById('f1-low-cnt')) document.getElementById('f1-low-cnt').textContent=lcnt;
+  new Chart(document.getElementById('f1-dist'), {
+    type:'doughnut',
+    data:{ labels:['고위험','관찰','정상'],
+      datasets:[{ data:[hcnt,mcnt,lcnt], backgroundColor:['#c2410c','#a16207','#15803d'], borderWidth:2, borderColor:'#fff' }] },
+    options:{ responsive:true, cutout:'62%',
+      plugins:{ legend:{position:'right',labels:{boxWidth:12,font:{size:12}}} } }
+  });
+  new Chart(document.getElementById('f1-ts'), {
+    type:'line',
+    data:{ labels:TS_YEARS, datasets:[
+      { label:'처치군', data:TS_TREAT, borderColor:'#c2410c', backgroundColor:'#c2410c', tension:.25, pointRadius:2, borderWidth:2, spanGaps:true },
+      { label:'통제군', data:TS_CTRL, borderColor:'#5b6068', backgroundColor:'#5b6068', tension:.25, pointRadius:2, borderWidth:2, spanGaps:true },
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}} },
+      scales:{ x:{ticks:{font:{size:11}},grid:{display:false}}, y:{ticks:{font:{size:11}},grid:{color:'#f0f0f2'}} } }
+  });
+  buildF1Filter(); renderF1Table('전체');
+}
+
+function buildF1Filter() {
+  const opts=[['전체','전체'],['고위험','고위험↑'],['관찰','관찰'],['정상','정상'],
+              ['CN_LIST1','CN List1'],['CN_LIST2','CN List2'],['CN_2024','CN 2024'],
+              ['RU_S232','RU S232'],['RU_UKR','RU 우크라'],
+              ['VN_LIB','VN 해방'],['TH_LIB','TH 해방'],['KH_LIB','KH 해방'],
+              ['TW_LIB','TW 해방'],['ID_LIB','ID 해방']];
+  document.getElementById('f1-filter').innerHTML=opts.map(([k,l],i)=>
+    `<button class="fbtn${i===0?' on':''}" onclick="setF1Filter('${k}',this)">${l}</button>`).join('');
+}
+function setF1Filter(k,btn) {
+  document.querySelectorAll('#f1-filter .fbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on'); renderF1Table(k);
+}
+function renderF1Table(f) {
+  let rows=RISK_DATA;
+  if(f==='고위험') rows=rows.filter(r=>r.risk_grade==='고위험');
+  else if(f==='관찰') rows=rows.filter(r=>r.risk_grade==='관찰');
+  else if(f==='정상') rows=rows.filter(r=>r.risk_grade==='정상');
+  else if(f==='LIB_DAY') rows=rows.filter(r=>['VN_LIB','TH_LIB','KH_LIB','TW_LIB','ID_LIB','LIB_DAY'].includes(r.event));
+  else if(f!=='전체') rows=rows.filter(r=>r.event===f);
+  document.getElementById('f1-count').textContent='· '+rows.length+'건';
+  const head=`<tr><th>순위</th><th>출발국</th><th>품목(HS)</th><th>관세율</th><th>발효일</th><th>충격</th><th>등급</th><th class="num">RISK</th><th class="num">TP</th><th class="num">SV</th><th class="num">EJ</th></tr>`;
+  const body=rows.slice(0,300).map((r,i)=>{
+    const [bc,dc]=GRADE[r.risk_grade]||['b-ok','d-ok'];
+    return `<tr><td class="num">${i+1}</td><td>${r.country}</td>
+      <td><b>${r.hs}</b> <span class="muted">${r.product}</span></td>
+      <td>${r.tariff_rate}</td><td>${r.effective_date}</td>
+      <td><span style="font-size:12px;color:var(--ink3)">${EV_LABEL[r.event]||r.event}</span></td>
+      <td><span class="badge ${bc}"><span class="dot ${dc}"></span>${r.risk_grade}</span></td>
+      <td class="num"><b>${r.RiskScore}</b></td><td class="num">${r.TP.toFixed(2)}</td>
+      <td class="num">${r.SV.toFixed(3)}</td><td class="num">${r.EJ.toFixed(3)}</td></tr>`;
+  }).join('');
+  document.getElementById('f1-table').innerHTML=head+body;
+}
+
+// ── 식3 인터랙티브: 가중치 조절 → 실시간 순위 재계산 ──────────────────
+let f3Filter = 'all';
+const LIB_COUNTRIES_SET = new Set(['베트남','태국','캄보디아','대만','인도네시아']);
+
+function initF3() {
+  applyPreset(50, 50, 0, document.querySelector('#f3-presets .pbtn'));
+}
+
+function applyPreset(wTP, wSV, wEJ, btn) {
+  document.getElementById('sl-tp').value = wTP;
+  document.getElementById('sl-sv').value = wSV;
+  document.getElementById('sl-ej').value = wEJ;
+  document.querySelectorAll('#f3-presets .pbtn').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+  recalcRisk();
+}
+
+function onSlider() {
+  document.querySelectorAll('#f3-presets .pbtn').forEach(b => b.classList.remove('on'));
+  recalcRisk();
+}
+
+function recalcRisk() {
+  const wTP = +document.getElementById('sl-tp').value;
+  const wSV = +document.getElementById('sl-sv').value;
+  const wEJ = +document.getElementById('sl-ej').value;
+  const total = wTP + wSV + wEJ || 1;
+  const nTP = wTP/total, nSV = wSV/total, nEJ = wEJ/total;
+
+  // 퍼센트·정규화 레이블 업데이트
+  document.getElementById('tp-pct').textContent = wTP + '%';
+  document.getElementById('sv-pct').textContent = wSV + '%';
+  document.getElementById('ej-pct').textContent = wEJ + '%';
+  document.getElementById('tp-norm').textContent = '(정규화 ' + Math.round(nTP*100) + '%)';
+  document.getElementById('sv-norm').textContent = '(정규화 ' + Math.round(nSV*100) + '%)';
+  document.getElementById('ej-norm').textContent = '(정규화 ' + Math.round(nEJ*100) + '%)';
+  document.getElementById('live-formula').innerHTML =
+    'RISK = TP &times; <b style="color:#c2410c">' + nTP.toFixed(3) + '</b>' +
+    ' + SV &times; <b style="color:#1d4ed8">' + nSV.toFixed(3) + '</b>' +
+    ' + EJ &times; <b style="color:#15803d">' + nEJ.toFixed(3) + '</b>';
+
+  // 라이브 점수 계산 및 정렬
+  const scored = RISK_DATA.map(r => ({
+    ...r, LIVE: r.TP*nTP + r.SV*nSV + r.EJ*nEJ
+  })).sort((a,b) => b.LIVE - a.LIVE);
+  const n = scored.length;
+  scored.forEach((r,i) => { r.lrank = i+1; });
+  const q80val = scored[Math.max(0, Math.ceil(n*0.20)-1)].LIVE;
+  const q40val = scored[Math.max(0, Math.ceil(n*0.60)-1)].LIVE;
+  scored.forEach(r => {
+    r.lgrade = r.LIVE >= q80val ? '고위험' : r.LIVE >= q40val ? '관찰' : '정상';
+  });
+
+  // KPI 업데이트
+  const nH = scored.filter(r=>r.lgrade==='고위험').length;
+  const nM = scored.filter(r=>r.lgrade==='관찰').length;
+  const nL = scored.filter(r=>r.lgrade==='정상').length;
+  document.getElementById('live-high').textContent = nH + '개';
+  document.getElementById('live-med').textContent  = nM + '개';
+  document.getElementById('live-low').textContent  = nL + '개';
+  document.getElementById('live-threshold').textContent = q80val.toFixed(4);
+
+  // 필터 적용
+  let rows = scored;
+  if (f3Filter==='high') rows = scored.filter(r=>r.lgrade==='고위험');
+  else if (f3Filter==='cn') rows = scored.filter(r=>r.country==='중국');
+  else if (f3Filter==='ru') rows = scored.filter(r=>r.country==='러시아');
+  else if (f3Filter==='lib') rows = scored.filter(r=>LIB_COUNTRIES_SET.has(r.country));
+  document.getElementById('f3-live-count').textContent = '· ' + rows.length + '건 표시 (전체 ' + n + '건)';
+
+  // 테이블 렌더링
+  const bar = v => {
+    const c = v>=0.5?'#c2410c':v>=0.3?'#a16207':'#15803d';
+    return `<span style="display:inline-block;width:56px;height:6px;background:#eef0f2;border-radius:3px;vertical-align:middle;margin-left:6px"><span style="display:block;width:${Math.round(v*100)}%;height:100%;background:${c};border-radius:3px"></span></span>`;
+  };
+  const gb = gko => {
+    const [bc,dc] = GRADE[gko]||['b-ok','d-ok'];
+    return `<span class="badge ${bc}"><span class="dot ${dc}"></span>${gko}</span>`;
+  };
+  const head = `<tr>
+    <th>순위</th><th>출발국</th><th>품목(HS)</th><th>관세충격</th>
+    <th class="num">TP</th><th class="num">SV</th><th class="num">EJ</th>
+    <th class="num" style="min-width:110px">RISK<br><small style="font-weight:400;color:#8a9099">현재 가중치</small></th>
+    <th>등급</th>
+    <th class="num" style="min-width:80px">RISK_B<br><small style="font-weight:400;color:#8a9099">채택모델</small></th>
+  </tr>`;
+  const body = rows.map(r => {
+    const isUp   = r.lgrade==='고위험' && r.risk_grade!=='고위험';
+    const isDown = r.risk_grade==='고위험' && r.lgrade!=='고위험';
+    const rowStyle = isUp?'background:#fef3ee':isDown?'background:#f0f9ef':'';
+    const rDelta = r.rank_b - r.lrank;
+    const deltaStr = rDelta>0?`<span style="color:#198754;font-size:11px;margin-left:3px">▲${rDelta}</span>`:
+                     rDelta<0?`<span style="color:#c2410c;font-size:11px;margin-left:3px">▼${Math.abs(rDelta)}</span>`:'';
+    return `<tr style="${rowStyle}">
+      <td class="num" style="font-weight:700;color:var(--ink2)">${r.lrank}${deltaStr}</td>
+      <td>${r.country}</td>
+      <td><b>${r.hs}</b> <span class="muted">${r.product}</span></td>
+      <td><span style="font-size:11.5px;color:var(--ink3)">${EV_LABEL[r.event]||r.event}</span></td>
+      <td class="num">${r.TP.toFixed(2)}</td>
+      <td class="num">${r.SV.toFixed(3)}</td>
+      <td class="num">${r.EJ.toFixed(3)}</td>
+      <td class="num"><b style="color:${r.LIVE>=0.3?'var(--risk-hi)':r.LIVE>=0.1?'var(--risk-watch)':'var(--ink3)'}">${r.LIVE.toFixed(4)}</b>${bar(r.LIVE)}</td>
+      <td>${gb(r.lgrade)}${isUp?' <span style="font-size:11px;color:#c2410c">↑</span>':isDown?' <span style="font-size:11px;color:#15803d">↓</span>':''}</td>
+      <td class="num" style="color:var(--ink3)">${r.RiskScore.toFixed(4)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('f3-table').innerHTML = head + body;
+
+  // 적발사례 검증 — 라이브 점수로 업데이트
+  const riskMap = {};
+  scored.forEach(r => { riskMap[r.country + '|' + r.hs] = r; });
+
+  document.getElementById('f3-live-cases').innerHTML = CASES.map(cs => {
+    const live = cs.country && cs.hs_key ? riskMap[cs.country + '|' + cs.hs_key] : null;
+    const isKR = cs.source_type==='관세청';
+    const isMatch = cs.match===true;
+    const isFN = cs.match==='fn';
+    const isReverse = cs.match===false;
+    const lc = isMatch?'#198754':isFN?'#dc6803':isReverse?'#6c757d':'#fd7e14';
+    const label = isMatch?'✅ PRISM 탐지 · 실제 적발 확정':isFN?'⚠ False Negative — 현재 가중치 미탐지':
+                  isReverse?'↩ 방향 역전 (한국이 출발국)':'⏳ 조사 진행중 / 범위 외';
+    const srcTag = isKR
+      ? '<span style="background:#1d4ed8;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;margin-right:6px">관세청</span>'
+      : '<span style="background:#374151;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;margin-right:6px">FR</span>';
+    let riskStr = '';
+    if (live) {
+      const colLive = live.lgrade==='고위험'?'#c2410c':live.lgrade==='관찰'?'#a16207':'#15803d';
+      const colB = cs.grade_b==='고위험'?'#c2410c':cs.grade_b==='관찰'?'#a16207':'#15803d';
+      const changed = live.lgrade !== cs.grade_b;
+      const detectedNow = live.lgrade === '고위험';
+      const curLabel = detectedNow
+        ? `<b style="color:#198754">탐지됨 (${live.lgrade})</b>`
+        : `<span style="color:var(--ink3)">${live.lgrade}</span>`;
+      riskStr = `<span class="risk-pill" style="background:#fef3ee;color:${colLive}">현재 RISK: ${live.LIVE.toFixed(4)} — ${curLabel}${changed?' ← 변경':''} (채택B: ${cs.prism_risk_b!=null?cs.prism_risk_b.toFixed(4):'?'})</span>`;
+    } else if (cs.prism_risk_b !== null) {
+      const colB = cs.grade_b==='고위험'?'#c2410c':cs.grade_b==='관찰'?'#a16207':'#15803d';
+      riskStr = `<span class="risk-pill" style="background:#f3f4f6;color:${colB}">채택모델B: ${cs.prism_risk_b.toFixed(4)} (${cs.grade_b})</span>`;
+    } else {
+      riskStr = `<span class="risk-pill pill-ctrl">PRISM ${cs.prism_hs}: 범위 외</span>`;
+    }
+    return `<div class="case-card" style="border-left-color:${lc}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+        <div>${srcTag}<span style="background:${lc};color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:8px">${cs.id}</span>
+          <strong>${cs.title}</strong> ${riskStr}</div>
+        <span style="background:${lc};color:#fff" class="badge">${label}</span>
+      </div>
+      <div class="case-row">
+        <div><b style="font-size:12px;color:var(--ink3)">출처</b><br><span style="font-size:13px">${cs.source}</span></div>
+        <div><b style="font-size:12px;color:var(--ink3)">우회경로</b><br><span style="font-size:13px">${cs.route}</span></div>
+        <div><b style="font-size:12px;color:var(--ink3)">결정</b><br><span style="font-size:13px">${cs.decision}</span></div>
+      </div>
+      <div class="case-note">${cs.note}</div>
+    </div>`;
+  }).join('');
+}
+
+function setF3Show(filter, btn) {
+  f3Filter = filter;
+  document.querySelectorAll('#f3 .fbtn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  recalcRisk();
+}
+
+function initF4() {
+  const CAT_ORDER=['ICT·전자','섬유·의류·신발','광학·의료·정밀','금속·철강','기계·자동차·화학','기타'];
+  const CAT_COLOR={'ICT·전자':'#1d4ed8','섬유·의류·신발':'#7c3aed','광학·의료·정밀':'#0891b2',
+                   '금속·철강':'#b45309','기계·자동차·화학':'#166534','기타':'#6b7280'};
+
+  function renderAlert(cat) {
+    const rows = cat==='전체' ? ALERT_DATA : ALERT_DATA.filter(r=>r.category===cat);
+    let curCat='';
+    const head=`<tr><th>B순위</th><th>출발국</th><th>품목(HS)</th><th>관세충격</th>
+      <th class="num">TP</th><th class="num">SV</th><th class="num">EJ</th>
+      <th class="num">RISK_B</th><th>카테고리</th></tr>`;
+    const body=rows.map(r=>{
+      const cc=CAT_COLOR[r.category]||'#6b7280';
+      let sep='';
+      if(cat==='전체' && r.category!==curCat){
+        curCat=r.category;
+        sep=`<tr style="background:#f0f4ff"><td colspan="9" style="padding:8px 14px;font-weight:700;color:${cc};font-size:13px">${r.category}</td></tr>`;
+      }
+      const bar=v=>{const c=v>=0.5?'#c2410c':v>=0.3?'#1d4ed8':'#374151';return`<span style="display:inline-block;width:48px;height:5px;background:#eef0f2;border-radius:3px;vertical-align:middle;margin-left:5px"><span style="display:block;width:${Math.round(v*100)}%;height:100%;background:${c};border-radius:3px"></span></span>`;};
+      return sep+`<tr style="background:#f5f8ff">
+        <td class="num" style="font-weight:700;color:#1d4ed8">${r.rank_b}</td>
+        <td>${r.country}</td>
+        <td><b>${r.hs}</b> <span class="muted">${r.product}</span></td>
+        <td><span style="font-size:11.5px;color:var(--ink3)">${EV_LABEL[r.event]||r.event}</span></td>
+        <td class="num">${r.TP.toFixed(2)}</td><td class="num">${r.SV.toFixed(3)}</td><td class="num">${r.EJ.toFixed(3)}</td>
+        <td class="num"><b style="color:#1d4ed8">${r.RISK_B.toFixed(4)}</b>${bar(r.RISK_B)}</td>
+        <td><span style="background:${cc}22;color:${cc};border-radius:5px;padding:2px 7px;font-size:11.5px;font-weight:600">${r.category}</span></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('f4-alert-table').innerHTML=head+body;
+  }
+
+  // 카테고리 필터 버튼
+  const cats=['전체',...CAT_ORDER.filter(c=>ALERT_DATA.some(r=>r.category===c))];
+  document.getElementById('f4-cat-btns').innerHTML=cats.map((c,i)=>
+    `<button class="fbtn${i===0?' on':''}" onclick="setF4Cat('${c}',this)" style="border-color:${CAT_COLOR[c]||'var(--line)'}">${c}</button>`
+  ).join('');
+  renderAlert('전체');
+  window._renderAlert=renderAlert;
+}
+function setF4Cat(k,btn) {
+  document.querySelectorAll('#f4-cat-btns .fbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on'); window._renderAlert(k);
+}
+
+initF2(); initF1(); initF3(); initF4();
+</script>
+</body>
+</html>

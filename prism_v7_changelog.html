@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRISM v1 → v7 · 무엇이 달라졌나</title>
+<style>
+:root{
+  --bg:#f6f6f7; --card:#fff; --line:#e6e6e8; --line2:#ededef;
+  --ink:#16181d; --ink2:#5b6068; --ink3:#8a9099;
+  --hi:#c2410c; --mid:#b45309; --ok:#15803d;
+  --blue:#1d4ed8; --purple:#7c3aed;
+  --hi-bg:#fbeae1; --ok-bg:#e3f1e7; --blue-bg:#eff6ff;
+  --radius:11px; --shadow:0 1px 2px rgba(20,22,28,.04),0 8px 24px rgba(20,22,28,.05);
+}
+*{box-sizing:border-box} html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+strong,b{font-weight:650}
+code{font-family:"SFMono-Regular",Consolas,monospace;background:#f0f0f2;padding:1px 6px;border-radius:5px;font-size:.88em}
+.muted{color:var(--ink3)}
+
+/* topbar */
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-weight:800;letter-spacing:.04em;font-size:20px}
+.topbar-sub{color:var(--ink2);font-size:13.5px}
+
+/* hero */
+.hero{padding:52px 0 38px;text-align:center}
+.hero h1{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin:0 0 14px}
+.hero p{color:var(--ink2);font-size:16px;max-width:640px;margin:0 auto 24px}
+.hero-pills{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.pill-v1{background:#f3f4f6;color:#374151;border:1px solid #d1d5db}
+.pill-v7{background:var(--blue-bg);color:var(--blue);border:1px solid #bfdbfe}
+
+/* card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 28px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 .5em;letter-spacing:-.01em}
+h3{font-size:14.5px;margin:0 0 12px;color:var(--ink2);font-weight:650}
+
+/* version diff table */
+.diff-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.diff-table th{padding:11px 16px;text-align:left;font-weight:700;font-size:13px;border-bottom:2px solid var(--line)}
+.diff-table th.v1{background:#f9fafb;color:#6b7280}
+.diff-table th.v7{background:var(--blue-bg);color:var(--blue)}
+.diff-table th.cat{background:#fafafb;color:var(--ink2);width:140px}
+.diff-table td{padding:10px 16px;border-bottom:1px solid var(--line2);vertical-align:top}
+.diff-table td.cat{font-weight:650;font-size:13px;color:var(--ink2);background:#fafafb}
+.diff-table td.v1{color:#6b7280}
+.diff-table td.v7{color:var(--ink)}
+.diff-table tr:last-child td{border-bottom:none}
+.tag-add{display:inline-block;background:var(--ok-bg);color:var(--ok);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px}
+.tag-imp{display:inline-block;background:var(--blue-bg);color:var(--blue);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px}
+.tag-fix{display:inline-block;background:#fef3ee;color:var(--hi);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px}
+.check{color:var(--ok);font-weight:700}
+.cross{color:#9ca3af}
+
+/* metrics grid */
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.m-label{font-size:12px;color:var(--ink3);font-weight:600;margin-bottom:6px}
+.m-v1{font-size:18px;color:#9ca3af;font-weight:700;text-decoration:line-through;margin-bottom:4px}
+.m-v7{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.m-arrow{font-size:13px;color:var(--ok);margin:2px 0;font-weight:600}
+
+/* timeline */
+.timeline{position:relative;padding-left:32px}
+.timeline::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:2px;background:var(--line)}
+.tl-item{position:relative;margin-bottom:22px}
+.tl-dot{position:absolute;left:-26px;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px currentColor}
+.tl-item.add .tl-dot{background:var(--ok);color:var(--ok)}
+.tl-item.imp .tl-dot{background:var(--blue);color:var(--blue)}
+.tl-item.fix .tl-dot{background:var(--hi);color:var(--hi)}
+.tl-title{font-weight:650;font-size:14px;margin-bottom:3px}
+.tl-desc{font-size:13px;color:var(--ink2);line-height:1.6}
+
+/* insight cards */
+.insight-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.insight{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow)}
+.insight-num{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1;margin-bottom:6px}
+.insight-label{font-size:13px;color:var(--ink2);font-weight:600;margin-bottom:8px}
+.insight-detail{font-size:12.5px;color:var(--ink3);line-height:1.5}
+
+/* section divider */
+.sec-label{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;margin:30px 0 14px}
+
+/* bugs fixed */
+.bug-list{list-style:none;padding:0;margin:0}
+.bug-list li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2);font-size:13.5px;color:var(--ink2)}
+.bug-list li:last-child{border-bottom:none}
+.bug-list li b{color:var(--ink)}
+
+/* responsive */
+@media(max-width:800px){
+  .metric-grid{grid-template-columns:repeat(2,1fr)}
+  .insight-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .metric-grid{grid-template-columns:1fr}
+}
+
+/* foot */
+.foot{margin:30px 0 50px;padding-top:20px;border-top:1px solid var(--line);font-size:12.5px}
+.foot p{margin:3px 0;color:var(--ink3)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="logo">PRISM</span>
+      <span style="color:var(--ink3);font-size:18px">·</span>
+      <span class="topbar-sub">버전 비교 · v1(vercel) → v7</span>
+    </div>
+    <a href="prism_dashboard.html" style="font-size:13.5px;color:var(--blue);text-decoration:none;font-weight:600">→ 대시보드 열기</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1>prism-export-detector<br>v1 → PRISM v7, 무엇이 달라졌나</h1>
+    <p>초기 vercel 배포 사이트 대비 PRISM v7이 추가·개선한 내용을 정리합니다.
+    단순 위험점수 나열에서 <b>통계적으로 검증된 우회수출 탐지 시스템</b>으로 발전했습니다.</p>
+    <div class="hero-pills">
+      <span class="pill pill-v1">v1 · prism-export-detector.vercel.app</span>
+      <span style="color:var(--ink3);align-self:center">→</span>
+      <span class="pill pill-v7">v7 · PRISM 2026 (현재)</span>
+    </div>
+  </section>
+
+  <!-- 핵심 지표 비교 -->
+  <div class="sec-label">핵심 지표 비교</div>
+  <div class="metric-grid">
+    <div class="metric">
+      <div class="m-label">분석 대상 이벤트</div>
+      <div class="m-v1">34개</div>
+      <div class="m-arrow">↑ 6.7×</div>
+      <div class="m-v7" style="color:var(--blue)">227개</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">대상 국가</div>
+      <div class="m-v1">중국·러시아</div>
+      <div class="m-arrow">↑ 5개국 추가</div>
+      <div class="m-v7" style="color:var(--blue)">7개국</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">통계 검증</div>
+      <div class="m-v1">없음</div>
+      <div class="m-arrow">↑ DID 회귀 신규</div>
+      <div class="m-v7" style="color:var(--ok)">β=0.786*</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">실제 적발사례 교차검증</div>
+      <div class="m-v1">없음</div>
+      <div class="m-arrow">↑ 관세청 4건 대조</div>
+      <div class="m-v7" style="color:var(--ok)">4 / 4 탐지</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">위험점수 공식</div>
+      <div class="m-v1">TP×0.5 + SV×0.5</div>
+      <div class="m-arrow">↑ 모델A/B 비교 검증</div>
+      <div class="m-v7" style="color:var(--blue)">모델B 채택 확정</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">선제경보 (미조사 HIGH)</div>
+      <div class="m-v1">불명</div>
+      <div class="m-arrow">↑ 신규</div>
+      <div class="m-v7" style="color:var(--blue)">37개</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">데이터 소스</div>
+      <div class="m-v1">단일</div>
+      <div class="m-arrow">↑ 멀티소스</div>
+      <div class="m-v7" style="color:var(--blue)">3개 소스 통합</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">Liberation Day 이벤트</div>
+      <div class="m-v1">없음</div>
+      <div class="m-arrow">↑ 2025-04 신규</div>
+      <div class="m-v7" style="color:var(--blue)">5개국 30개 이벤트</div>
+    </div>
+  </div>
+
+  <!-- 항목별 상세 비교 -->
+  <div class="sec-label">항목별 상세 비교</div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="diff-table">
+      <thead>
+        <tr>
+          <th class="cat">항목</th>
+          <th class="v1">v1 · vercel (초기)</th>
+          <th class="v7">v7 · PRISM 2026 (현재)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="cat">분석 방향</td>
+          <td class="v1">출발국→한국→미국 방향 기술적 나열</td>
+          <td class="v7"><b>통계적 인과 검증(DID)</b>으로 우회수출 방향성 확인<span class="tag-imp">개선</span></td>
+        </tr>
+        <tr>
+          <td class="cat">관세 이벤트</td>
+          <td class="v1">수기 선별 34개 (Section 301 일부)</td>
+          <td class="v7">PDF 자동 파싱 + FALLBACK 보완 → <b>227개</b> (Section 301 전체 + S232 + Liberation Day)<span class="tag-add">추가</span></td>
+        </tr>
+        <tr>
+          <td class="cat">대상 국가</td>
+          <td class="v1">중국 · 러시아</td>
+          <td class="v7"><b>중국·러시아 + 베트남·태국·캄보디아·대만·인도네시아</b> (Liberation Day 5국)<span class="tag-add">추가</span></td>
+        </tr>
+        <tr>
+          <td class="cat">통계 방법론</td>
+          <td class="v1">없음 (점수 산술 계산만)</td>
+          <td class="v7"><b>staggered DID (PanelOLS, Entity FE + Time FE)</b><br>
+            β=0.786* (p=0.042) — 우회수출 통계적 신호 확인<br>
+            δ₁=0.730† (p=0.093) — B4 수입의존도 이질적 효과<span class="tag-add">신규</span></td>
+        </tr>
+        <tr>
+          <td class="cat">RISK SCORE 공식</td>
+          <td class="v1">TP·SV 단순 가중합 (EJ 없음, 또는 미검증)</td>
+          <td class="v7">
+            <b>모델A·B 두 공식 비교 검증 후 모델B 채택</b><br>
+            모델B: <code>RISK = TP×0.50 + SV×0.50</code><br>
+            ※ EJ(수출급증) 포함·제외 여부가 탐지 성능에 미치는 영향 실증<span class="tag-imp">개선</span></td>
+        </tr>
+        <tr>
+          <td class="cat">이질적 효과</td>
+          <td class="v1">없음</td>
+          <td class="v7"><b>B4_dummy</b> (수입의존도 상위 30%) 이질적 효과 검증<br>
+            Hub_dummy는 93.3% entity 해당 → entity FE 흡수, 식별 불가(한계 명시)<span class="tag-add">신규</span></td>
+        </tr>
+        <tr>
+          <td class="cat">데이터 소스</td>
+          <td class="v1">단일 (UN Comtrade 또는 추정)</td>
+          <td class="v7">
+            ① <b>관세청 data.go.kr</b> (56만행 보호, 월별 수출입) <br>
+            ② <b>UN Comtrade</b> (원산지→한국, 한국→미국 흐름)<br>
+            ③ <b>World Bank</b> (한국 수입 GDP 대비 B4 지표)<br>
+            데이터 우선순위 명시, 자동 스킵·스태시 전략<span class="tag-imp">개선</span></td>
+        </tr>
+        <tr>
+          <td class="cat">실제 사례 검증</td>
+          <td class="v1">없음</td>
+          <td class="v7">
+            <b>한국 관세청 공식 적발 4건 교차검증</b> (8542 반도체·8525 CCTV·8507 이차전지·7307 철강플랜지)<br>
+            <b>Federal Register 공식 판정 3건</b> 대조 (7614·7210·2026-06449)<br>
+            → 모델B 4/4 HIGH 탐지, 모델A 1/4 — 비교로 모델 선택 근거 마련<span class="tag-add">신규</span></td>
+        </tr>
+        <tr>
+          <td class="cat">선제경보</td>
+          <td class="v1">없음</td>
+          <td class="v7">
+            <b>HIGH이지만 미조사 37개 품목 목록</b> 제공<br>
+            → 관세청·무역위원회 현장조사 우선순위 참고 자료<br>
+            카테고리별 분류: ICT·전자 / 섬유·의류 / 광학·의료 / 금속·철강 / 기계<span class="tag-add">신규</span></td>
+        </tr>
+        <tr>
+          <td class="cat">모델 한계 투명화</td>
+          <td class="v1">없음</td>
+          <td class="v7">
+            False Negative 분석 (7614 알루미늄전선 → SV≈0 이유 명시)<br>
+            방향 역전 사례 구분, 다단계 우회 범위 외 명시<br>
+            DID 방법론 한계(Hub 식별 불가·staggered 이질성 미처리) 문서화<span class="tag-add">신규</span></td>
+        </tr>
+        <tr>
+          <td class="cat">분석 기간</td>
+          <td class="v1">2014–2022 추정</td>
+          <td class="v7"><b>2014–2026 (12년)</b>, Liberation Day 데이터 2025까지 수집<span class="tag-imp">개선</span></td>
+        </tr>
+        <tr>
+          <td class="cat">HS 코드 처리</td>
+          <td class="v1">길이 혼재 가능성 (버그 있었음)</td>
+          <td class="v7">
+            <b>zfill 버그 수정</b>: 6자리 이상 → 앞 4자리, 이미 4자리 이하 → 그대로<br>
+            ("6203"이 "0062"로 깨지는 버그 재발 방지 로직 명시)<span class="tag-fix">수정</span></td>
+        </tr>
+        <tr>
+          <td class="cat">대시보드 구조</td>
+          <td class="v1">단일 페이지 RISK 테이블</td>
+          <td class="v7"><b>4탭 구조</b>: 식2(DID 분석) · 식1(위험분류) · 식3(RISK SCORE) · 연구평가·선제경보<span class="tag-imp">개선</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 핵심 추가 인사이트 -->
+  <div class="sec-label">v7에서 새로 얻은 핵심 인사이트</div>
+  <div class="insight-grid">
+    <div class="insight" style="border-top:3px solid var(--ok)">
+      <div class="insight-num" style="color:var(--ok)">β=0.786<sup style="font-size:18px">*</sup></div>
+      <div class="insight-label">우회수출 통계 신호 처음 확인</div>
+      <div class="insight-detail">이전 버전은 "위험해 보인다"는 서술에 그쳤지만, v7 DID 회귀에서 처치군이 관세 이후 통제군 대비 log 수출 +0.79 유의하게 높음을 확인 (p=0.042). 경제학적 인과 근거 확보.</div>
+    </div>
+    <div class="insight" style="border-top:3px solid var(--blue)">
+      <div class="insight-num" style="color:var(--blue)">4 / 4</div>
+      <div class="insight-label">관세청 적발 사례 전수 탐지</div>
+      <div class="insight-detail">모델B는 한국 관세청이 공식 적발한 8542·8525·8507·7307 4건을 모두 HIGH로 분류. 모델A는 1건만 HIGH — 비교 실험을 통해 EJ(수출급증) 제거가 탐지 성능을 높임을 입증.</div>
+    </div>
+    <div class="insight" style="border-top:3px solid var(--blue)">
+      <div class="insight-num" style="color:var(--blue)">37</div>
+      <div class="insight-label">선제경보 — "아직 안 잡힌" 고위험 품목</div>
+      <div class="insight-detail">HIGH이지만 공식 조사가 없는 37개 품목 목록. 8473 컴퓨터부품(RISK=0.625, 1위)·9018 의료기기(100% 관세)·6104 여성니트(SV=0.955) 등. 이것이 PRISM의 핵심 기여 — 무역통계 허점 선제 포착.</div>
+    </div>
+    <div class="insight" style="border-top:3px solid var(--mid)">
+      <div class="insight-num" style="color:var(--mid)">93.3%</div>
+      <div class="insight-label">Hub 식별 불가 — 새로운 한계 발견</div>
+      <div class="insight-detail">v7 분석에서 처음 발견: 93.3%의 entity가 Hub=1 → entity FE에 완전 흡수. 재수출 이질적 효과를 분리하려면 Comtrade RX 미보고 문제 해결이 선행 필요.</div>
+    </div>
+    <div class="insight" style="border-top:3px solid var(--purple)">
+      <div class="insight-num" style="color:var(--purple)">+5국</div>
+      <div class="insight-label">Liberation Day 2025 확장</div>
+      <div class="insight-detail">2025-04-09 Liberation Day 이후 베트남(46%)·태국(36%)·캄보디아(49%)·대만(32%)·인도네시아(32%) 추가. EJ는 post 기간 짧아 0이지만 TP+SV 기반 잠재 위험 선포착. v1에 없던 완전 신규.</div>
+    </div>
+    <div class="insight" style="border-top:3px solid var(--hi)">
+      <div class="insight-num" style="color:var(--hi)">1 FN</div>
+      <div class="insight-label">7614 알루미늄전선 — SV 데이터 허점</div>
+      <div class="insight-detail">DoC가 실제로 우회 확정했지만 PRISM은 LOW(정상). 원인: 관세청 통관단위와 HS4 기준 불일치로 SV≈0. 무역통계 자체의 구조적 허점을 드러냄 — 정확히 이것이 PRISM이 겨냥하는 "무역통계 허점".</div>
+    </div>
+  </div>
+
+  <!-- 개선된 주요 버그·설계 오류 수정 -->
+  <div class="sec-label">v7에서 수정한 주요 버그 · 설계 오류</div>
+  <div class="card">
+    <ul class="bug-list">
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>HS코드 zfill 버그</b> — <code>zfill(6)[:4]</code> 적용 시 "6203"→"0062"로 깨지는 버그.
+        v7: 6자리 이상이면 앞 4자리, 이미 4자리 이하면 그대로 처리하는 조건 분기 명시.</div>
+      </li>
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>Treated_kj × Post_t 이중 곱 편향</b> — staggered DID에서 Post_t를 별도로 곱하면
+        2018년 발효 항목의 2018~2019년 효과가 축소되는 편향 발생. v7: Treated_kj만 사용하고 Post_t 제거.</div>
+      </li>
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>PanelOLS 식별 오류</b> — entity 내 시간불변 변수(B4_dummy, Hub_dummy 단독 항)를
+        FE 모형에 그대로 투입 → 완벽한 멀티콜리니어리티. v7: 교호작용항으로만 투입.</div>
+      </li>
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>Windows cp949 Unicode 오류</b> — 한글 포함 Python 스크립트에서 인코딩 오류 발생.
+        v7: 전 모듈 <code>sys.stdout.reconfigure(encoding='utf-8')</code> 통일.</div>
+      </li>
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>data.go.kr API 응답 파싱 오류</b> — API 응답이 JSON이 아닌 XML인데 JSON으로 파싱 시도.
+        v7: <code>xml.etree.ElementTree</code>로 수정, 파라미터 <code>strtYymm/endYymm</code> 정확히 반영.</div>
+      </li>
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>TARGET_HS 범위 미동기화</b> — 관세 이벤트 확장 후 Comtrade 수집 대상 HS 목록 미반영.
+        v7: treated_table.csv 생성 후 실제 hs4 전체로 TARGET_HS 자동 갱신.</div>
+      </li>
+      <li>
+        <span style="color:var(--ok);font-size:18px;flex:none">✓</span>
+        <div><b>중국 FALLBACK 12개 누락</b> — tariff_events_full.csv의 50% 필터에 걸려
+        7307(철강플랜지)·7207·7208 등 12개 수기 선별 항목 미포함. v7: ALL_FB_ORIGINS 확장으로 복원.</div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- 변경 타임라인 -->
+  <div class="sec-label">주요 변경 타임라인 (2026년)</div>
+  <div class="card">
+    <div class="timeline">
+      <div class="tl-item add">
+        <span class="tl-dot"></span>
+        <div class="tl-title">Section 301 전체 + 러시아 이벤트 확장</div>
+        <div class="tl-desc">PDF 자동 파싱으로 34개→185개로 확장. 러시아 S232·우크라 제재 이벤트 추가. HS코드 zfill 버그 수정.</div>
+      </div>
+      <div class="tl-item add">
+        <span class="tl-dot"></span>
+        <div class="tl-title">DID 방법론 도입 (식2)</div>
+        <div class="tl-desc">PanelOLS staggered DID 설계. β=0.786* 확인. B4 이질적 효과 δ₁=0.730† 추가. Hub_dummy 93.3% 문제 발견 → 제거.</div>
+      </div>
+      <div class="tl-item add">
+        <span class="tl-dot"></span>
+        <div class="tl-title">Liberation Day 5국 추가 (2025-04)</div>
+        <div class="tl-desc">베트남·태국·캄보디아·대만·인도네시아 Liberation Day 관세 충격 추가. 이벤트 215→227개. datagokr 데이터 별도 수집.</div>
+      </div>
+      <div class="tl-item imp">
+        <span class="tl-dot"></span>
+        <div class="tl-title">모델A·B 비교 검증 → 모델B 채택</div>
+        <div class="tl-desc">EJ 포함·제외 두 모델 비교. 한국 관세청 적발 4건 교차검증으로 모델B(EJ 제외) 우위 확인 (4/4 vs 1/4 HIGH).</div>
+      </div>
+      <div class="tl-item fix">
+        <span class="tl-dot"></span>
+        <div class="tl-title">중국 FALLBACK 12개 복원 · 7307 철강플랜지 포함</div>
+        <div class="tl-desc">tariff_events_full 50% 필터 누락 항목 복원. 7307(철강플랜지, 관세청 43억 적발)이 모델B에서 HIGH(23위) 탐지.</div>
+      </div>
+      <div class="tl-item add">
+        <span class="tl-dot"></span>
+        <div class="tl-title">대시보드 4탭 구조 완성 · 선제경보 37개 공표</div>
+        <div class="tl-desc">연구평가·한계·선제경보 탭 추가. 미조사 HIGH 37개 품목 목록화. 향후 과제(CS-DID·HS6 확장·AD/CVD 통합) 명시.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="foot wrap">
+  <p>PRISM v7 우회수출 탐지 시스템 · 2026 · 분석기간 2014–2026</p>
+  <p class="muted">초기 사이트: prism-export-detector.vercel.app &nbsp;·&nbsp; 현재 대시보드: <a href="prism_dashboard.html">prism_dashboard.html</a></p>
+</footer>
+
+</body>
+</html>

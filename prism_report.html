@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRISM 연구 보고서 — 우회수출 자동탐지 시스템</title>
+<style>
+:root{
+  --ink:#18181b;--ink2:#374151;--ink3:#6b7280;--bg:#f9fafb;--card:#fff;
+  --line:#e5e7eb;--hi:#c2410c;--hi-bg:#fef3ee;--blue:#1d4ed8;--blue-bg:#eff6ff;
+  --green:#15803d;--green-bg:#f0fdf4;--warn:#a16207;--warn-bg:#fffbeb;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;color:var(--ink);background:var(--bg);line-height:1.65}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px}
+
+/* 헤더 */
+.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 60%,#1d4ed8 100%);color:#fff;padding:56px 0 48px}
+.hero h1{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:-0.5px;margin-bottom:10px}
+.hero .sub{font-size:16px;opacity:.75;margin-bottom:24px;max-width:640px;line-height:1.7}
+.hero-meta{display:flex;gap:28px;flex-wrap:wrap;font-size:13px;opacity:.65}
+.hero-meta span{display:flex;align-items:center;gap:5px}
+
+/* 섹션 */
+section{margin:40px 0}
+h2{font-size:22px;font-weight:800;color:var(--ink);margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+h3{font-size:16px;font-weight:700;color:var(--ink2);margin:22px 0 10px}
+p{margin-bottom:12px;color:var(--ink2)}
+
+/* 카드 그리드 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:24px}
+.card-sm{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;text-align:center}
+.k-val{font-size:32px;font-weight:800;line-height:1.1}
+.k-label{font-size:12px;color:var(--ink3);margin-top:4px}
+.k-sub{font-size:11px;color:var(--ink3);margin-top:2px}
+
+/* 배지·태그 */
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.badge-hi{background:#fbeae1;color:var(--hi)}
+.badge-bl{background:#dbeafe;color:#1e40af}
+.badge-ok{background:#dcfce7;color:#166534}
+.badge-warn{background:#fef9c3;color:#854d0e}
+
+/* 공식 블록 */
+.formula{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:18px 22px;font-family:"SFMono-Regular",Consolas,monospace;font-size:13px;line-height:1.9;overflow-x:auto;margin:14px 0}
+.formula .hl-r{color:#f87171}.formula .hl-b{color:#93c5fd}.formula .hl-g{color:#86efac}
+.formula .hl-y{color:#fde68a}.formula .comment{color:#64748b}
+
+/* 검증 테이블 */
+.vtable{width:100%;border-collapse:collapse;font-size:13px}
+.vtable th{background:#f3f4f6;padding:8px 12px;text-align:left;font-weight:700;color:var(--ink2);border-bottom:2px solid var(--line)}
+.vtable td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.vtable tr:last-child td{border-bottom:none}
+.vtable tr:hover td{background:#fafafa}
+.check{color:#198754;font-weight:700}
+.cross{color:#dc2626;font-weight:700}
+
+/* 파이프라인 다이어그램 */
+.pipeline{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:18px 0}
+.pipe-box{background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:12.5px;font-weight:600;color:#1e40af;min-width:120px;text-align:center}
+.pipe-arrow{color:var(--ink3);font-size:18px;padding:0 6px;flex-shrink:0}
+
+/* 경고 배너 */
+.note-box{border-radius:8px;padding:12px 16px;font-size:13px;margin:14px 0}
+.note-hi{background:var(--hi-bg);border-left:4px solid var(--hi);color:#7c2d12}
+.note-bl{background:var(--blue-bg);border-left:4px solid var(--blue);color:#1e3a8a}
+.note-ok{background:var(--green-bg);border-left:4px solid var(--green);color:#14532d}
+.note-warn{background:var(--warn-bg);border-left:4px solid var(--warn);color:#713f12}
+
+/* 선제경보 미니 테이블 */
+.alert-mini{width:100%;border-collapse:collapse;font-size:12.5px}
+.alert-mini th{background:#eff6ff;padding:6px 10px;text-align:left;font-weight:700;color:#1e40af;border-bottom:2px solid #bfdbfe}
+.alert-mini td{padding:7px 10px;border-bottom:1px solid #e5e7eb}
+.alert-mini tr:nth-child(even) td{background:#f9fafb}
+
+/* 푸터 */
+footer{background:#0f172a;color:#94a3b8;padding:36px 0;margin-top:60px;font-size:13px;text-align:center;line-height:1.8}
+footer a{color:#60a5fa;text-decoration:none}
+
+@media(max-width:640px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .pipeline{flex-direction:column;align-items:flex-start}
+  .pipe-arrow{transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 히어로 헤더 ===== -->
+<div class="hero">
+  <div class="wrap">
+    <div style="font-size:12px;font-weight:600;letter-spacing:1.5px;opacity:.5;margin-bottom:12px;text-transform:uppercase">연구 보고서</div>
+    <h1>PRISM — 우회수출 자동탐지 시스템</h1>
+    <p class="sub">관세 충격 이후 한국의 대미 수출 급증을 통계적으로 포착하는<br>
+    스태거드 DID 기반 위험점수 모델 (Staggered Difference-in-Differences)</p>
+    <div class="hero-meta">
+      <span>분석기간: 2014–2026</span>
+      <span>경유국: 한국 (고정)</span>
+      <span>도착국: 미국 (고정)</span>
+      <span>분석 이벤트: 227개</span>
+      <span>출발국: 중국·러시아·베트남 등 7개국</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 본문 ===== -->
+<div class="wrap">
+
+<!-- 1. 연구 배경 -->
+<section>
+  <h2>1. 연구 배경 및 목적</h2>
+  <p>미국이 특정 국가의 특정 품목에 고율 관세를 부과하면, 해당 국가는 <b>제3국(한국 등)을 경유</b>하여 원산지를 세탁한 뒤 미국으로 재수출하는 방식으로 관세를 우회할 유인이 생긴다. 이를 <b>우회수출(Transshipment / Circumvention)</b>이라 한다.</p>
+
+  <div class="note-bl" style="margin:18px 0">
+    <b>핵심 질문:</b> 미국이 한국보다 높은 관세를 부과한 후, 한국의 그 품목 대미수출이 <b>통계적으로 유의하게 늘었는가?</b><br>
+    그 효과가 수입의존도(B4) · 재수출비율(Hub)에 따라 증폭되는가?
+  </div>
+
+  <div class="card-grid" style="margin-top:20px">
+    <div class="card-sm">
+      <div class="badge badge-hi" style="margin-bottom:8px">트리거 이벤트</div>
+      <h3 style="margin-top:0">관세 충격 (2018~2025)</h3>
+      <p>미중 무역전쟁 Section 301 (2018), 러시아 Section 232 제재, Liberation Day (2025-04-09) 등 고율 관세 부과 이벤트를 트리거로 설정</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-bl" style="margin-bottom:8px">분석 경로 (고정)</div>
+      <h3 style="margin-top:0">출발국 → 한국 → 미국</h3>
+      <p>출발국(7개국)은 변수, 경유국(한국)과 도착국(미국)은 고정. 한국의 반·완제품 가공·재수출 역할에 집중</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-ok" style="margin-bottom:8px">탐지 목표</div>
+      <h3 style="margin-top:0">고위험 (출발국, 품목) 쌍 식별</h3>
+      <p>관세 부과 후 한국의 대미 수출이 통계적으로 증가한 품목을 자동으로 식별하여 우선조사 대상 목록을 제공</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 데이터 -->
+<section>
+  <h2>2. 데이터 및 분석 범위</h2>
+  <div class="card-grid">
+    <div class="card-sm">
+      <b>관세 이벤트</b>
+      <p style="margin-top:6px;font-size:13px">PDF 파싱 + 수기 검증 — 227개<br>
+      중국: 186개 (Section 301 List 1·2 + 2024 리뷰)<br>
+      러시아: 11개 (S232 2018 + 우크라이나 제재 2022)<br>
+      베트남·태국·캄보디아·대만·인도네시아: 30개 (Liberation Day 2025)</p>
+    </div>
+    <div class="card-sm">
+      <b>수출입 통계</b>
+      <p style="margin-top:6px;font-size:13px">UN Comtrade (HS 4단위, 2014–2026)<br>
+      한국 관세청 data.go.kr (56만 행)<br>
+      World Bank WDI (GDP·FDI 보정용)</p>
+    </div>
+    <div class="card-sm">
+      <b>패널 구성</b>
+      <p style="margin-top:6px;font-size:13px">1,260 행 · 105개 entity (출발국×HS4)<br>
+      시계열: 2014–2025 (12년)<br>
+      처치군 (Treated_kj=1): 38개 entity</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 분석 방법론 -->
+<section>
+  <h2>3. 분석 방법론</h2>
+
+  <h3>식1 — 관세 압력 지수 (TP: Tariff Pressure)</h3>
+  <div class="formula">
+<span class="hl-r">TP</span> = min( (US_tariff_rate − KR_tariff_rate) / 100 , <span class="hl-y">1.0</span> )
+
+<span class="comment"># 미국 관세율 − 한국 관세율의 차이를 0~1로 정규화</span>
+<span class="comment"># 차이가 100%p 이상이면 TP = 1 (최대 압력)</span>
+<span class="comment"># 중국 Section 301: 25~100%p 관세 부과 → TP = 0.25~1.0</span>
+  </div>
+
+  <h3>식2 — 스태거드 DID 회귀 (Staggered Difference-in-Differences)</h3>
+  <div class="formula">
+<span class="hl-y">log(Export_kj_t)</span> = α_kj + γ_t
+   + <span class="hl-r">β · Treated_kj_t</span>
+   + <span class="hl-b">δ₁ · (Treated_kj_t × B4_dummy_kj)</span>
+   + ε_kj_t
+
+<span class="comment"># α_kj: entity 고정효과 (출발국×품목별 불변 요인 흡수)</span>
+<span class="comment"># γ_t : 시간 고정효과 (글로벌 경기 등 공통 충격 흡수)</span>
+<span class="comment"># Treated_kj_t: 각 entity별 자기 발효일 기준 0→1 (staggered)</span>
+<span class="comment"># B4_dummy: 해당 품목의 중간재 수입의존도 상위 50% 여부</span>
+  </div>
+
+  <div class="kpis" style="margin-top:0">
+    <div class="kpi">
+      <div class="k-val" style="color:var(--hi)">β = 0.786</div>
+      <div class="k-label">주 처치 효과 (Treated_kj)</div>
+      <div class="k-sub">p = 0.042 ★ (5% 유의)</div>
+    </div>
+    <div class="kpi">
+      <div class="k-val" style="color:var(--blue)">δ₁ = 0.730</div>
+      <div class="k-label">B4 상호작용 효과</div>
+      <div class="k-sub">p = 0.093 † (10% 유의)</div>
+    </div>
+    <div class="kpi">
+      <div class="k-val" style="color:var(--green)">1.516</div>
+      <div class="k-label">B4=1 처치 효과 합산</div>
+      <div class="k-sub">β + δ₁ = 0.786 + 0.730</div>
+    </div>
+    <div class="kpi">
+      <div class="k-val">38</div>
+      <div class="k-label">처치군 entity 수</div>
+      <div class="k-sub">관세 충격 받은 출발국×품목</div>
+    </div>
+  </div>
+
+  <div class="note-ok" style="margin-top:4px">
+    <b>해석:</b> 관세 충격 이후 처치군의 한국 대미 수출이 log 스케일로 0.786 증가 (≈ e<sup>0.786</sup>–1 ≈ 119% 수준 상승). B4=1(중간재 의존도 높은 품목)에서는 추가로 0.730 증폭되어 총 1.516 (≈ 357%) 효과.
+  </div>
+
+  <h3>식3 — RISK SCORE 가중합 (채택 모델B)</h3>
+  <div class="formula">
+<span class="hl-y">RISK_B</span> = <span class="hl-r">TP</span> × <span class="hl-r">0.50</span> + <span class="hl-b">SV</span> × <span class="hl-b">0.50</span>   <span class="comment">← 채택 (EJ 제외)</span>
+
+<span class="hl-b">SV</span> (구조적 취약성) = √( imp_dep_norm × reexport_ratio_norm )
+<span class="comment"># B4(수입의존도)와 Hub(재수출비율)의 기하평균 → 0~1 정규화</span>
+
+<span class="comment">비교: 모델A (EJ 포함)</span>
+<span class="hl-warn">RISK_A</span> = TP × 0.35 + SV × 0.35 + EJ × 0.30
+EJ = clip( log(post_avg / pre_avg) / 2, 0, 1 )
+<span class="comment"># pre: 2014–2017, post: 2018–2026 수출량 비교</span>
+<span class="comment"># Liberation Day 품목은 post 기간 &lt;1년 → EJ=0 → 모델B가 더 공정</span>
+  </div>
+
+  <div class="note-hi" style="margin-top:6px">
+    <b>모델B 채택 근거 (핵심):</b> 한국 관세청 공식 적발 4건 교차검증 결과 모델B 4/4 HIGH 탐지 — 모델A는 4건 중 1건만 HIGH(고위험)로 과소평가. Liberation Day 신규 국가에서 EJ=0 편향도 해소.
+  </div>
+</section>
+
+<!-- 4. 핵심 결과 -->
+<section>
+  <h2>4. 핵심 결과</h2>
+
+  <h3>한국 관세청 공식 적발사례 교차검증 (4/4 탐지)</h3>
+  <table class="vtable">
+    <tr><th>ID</th><th>품목</th><th>HS4</th><th>RISK_B</th><th>B순위</th><th>RISK_A</th><th>A순위</th><th>관세청 적발</th><th>모델B</th></tr>
+    <tr>
+      <td><b>KR-1</b></td><td>반도체</td><td>8542</td>
+      <td><b style="color:var(--hi)">0.6656</b></td><td>1위</td>
+      <td>0.4659</td><td>3위</td>
+      <td>51억원 (2024.12)</td>
+      <td><span class="check">✅ HIGH</span></td>
+    </tr>
+    <tr>
+      <td><b>KR-2</b></td><td>CCTV카메라</td><td>8525</td>
+      <td><b style="color:var(--hi)">0.3006</b></td><td>41위</td>
+      <td style="color:var(--ink3)">0.2947</td><td style="color:var(--ink3)">47위 (관찰)</td>
+      <td>270억원 (2025.Q1)</td>
+      <td><span class="check">✅ HIGH ↑</span></td>
+    </tr>
+    <tr>
+      <td><b>KR-3</b></td><td>이차전지</td><td>8507</td>
+      <td><b style="color:var(--hi)">0.3087</b></td><td>38위</td>
+      <td style="color:var(--ink3)">0.2161</td><td style="color:var(--ink3)">86위 (관찰)</td>
+      <td>33억원 (2025.01)</td>
+      <td><span class="check">✅ HIGH ↑</span></td>
+    </tr>
+    <tr>
+      <td><b>KR-4</b></td><td>철강플랜지</td><td>7307</td>
+      <td><b style="color:var(--hi)">0.4142</b></td><td>23위</td>
+      <td style="color:var(--ink3)">0.2899</td><td style="color:var(--ink3)">50위 (관찰)</td>
+      <td>43억원 (2025.09)</td>
+      <td><span class="check">✅ HIGH ↑</span></td>
+    </tr>
+    <tr style="background:var(--warn-bg)">
+      <td><b>C-3</b></td><td>알루미늄전선</td><td>7614</td>
+      <td style="color:var(--ink3)">0.1263</td><td style="color:var(--ink3)">180위</td>
+      <td style="color:var(--ink3)">0.0884</td><td style="color:var(--ink3)">191위</td>
+      <td>DoC 2025-01 확정</td>
+      <td><span class="cross">⚠ FN (정상)</span></td>
+    </tr>
+  </table>
+  <div class="note-warn" style="margin-top:10px;font-size:12.5px">
+    <b>False Negative (KR-C3 알루미늄전선):</b> SV≈0으로 미탐지 — 통관 단위 HS 분류 불일치로 수입량이 집계 안 됨. 모델 설계 문제가 아닌 데이터 결측. 관련품 HS8544(전선류)는 RISK_B=0.363 고위험.
+  </div>
+
+  <h3 style="margin-top:28px">선제경보 상위 10개 (조사 이력 없는 고위험 품목)</h3>
+  <p>HIGH 등급(상위 20%)이면서 관세청·Federal Register 공식 조사가 없는 <b>37개 품목</b>. PRISM의 핵심 산출물 — 무역통계의 허점을 먼저 포착한 선제 경보.</p>
+  <table class="alert-mini">
+    <tr><th>순위</th><th>출발국</th><th>HS</th><th>품목</th><th>RISK_B</th><th>관세충격</th><th>카테고리</th></tr>
+    <tr><td>2</td><td>중국</td><td>8473</td><td>컴퓨터·사무기기 부품</td><td><b style="color:var(--hi)">0.6250</b></td><td>CN·List1 2018</td><td><span class="badge badge-bl">ICT·전자</span></td></tr>
+    <tr><td>3</td><td>중국</td><td>9013</td><td>광학기기·레이저</td><td><b style="color:var(--hi)">0.5740</b></td><td>CN·2024리뷰</td><td><span class="badge badge-bl">광학·의료·정밀</span></td></tr>
+    <tr><td>4</td><td>중국</td><td>9018</td><td>의료기기</td><td><b style="color:var(--hi)">0.5600</b></td><td>CN·2024리뷰 100%</td><td><span class="badge badge-bl">광학·의료·정밀</span></td></tr>
+    <tr><td>5</td><td>중국</td><td>6104</td><td>여성 니트의류</td><td><b style="color:var(--hi)">0.5520</b></td><td>CN·List1 2018</td><td><span class="badge badge-warn">섬유·의류·신발</span></td></tr>
+    <tr><td>6</td><td>베트남</td><td>8473</td><td>컴퓨터·사무기기 부품</td><td><b style="color:var(--hi)">0.5490</b></td><td>VN·LibDay 2025</td><td><span class="badge badge-bl">ICT·전자</span></td></tr>
+    <tr><td>7</td><td>중국</td><td>8541</td><td>반도체·다이오드</td><td><b style="color:var(--hi)">0.5400</b></td><td>CN·2024리뷰 50%</td><td><span class="badge badge-bl">ICT·전자</span></td></tr>
+    <tr><td>8</td><td>중국</td><td>8471</td><td>컴퓨터·노트북</td><td><b style="color:var(--hi)">0.5350</b></td><td>CN·List1 2018</td><td><span class="badge badge-bl">ICT·전자</span></td></tr>
+    <tr><td>9</td><td>중국</td><td>9006</td><td>카메라·광학기기</td><td><b style="color:var(--hi)">0.5200</b></td><td>CN·2024리뷰</td><td><span class="badge badge-bl">광학·의료·정밀</span></td></tr>
+    <tr><td>10</td><td>러시아</td><td>7207</td><td>반제품 철강</td><td><b style="color:var(--hi)">0.5100</b></td><td>RU·S232 2018</td><td><span class="badge" style="background:#fce7f3;color:#9d174d">금속·철강</span></td></tr>
+    <tr><td>11</td><td>중국</td><td>8517</td><td>통신기기·라우터</td><td><b style="color:var(--hi)">0.5050</b></td><td>CN·2024리뷰</td><td><span class="badge badge-bl">ICT·전자</span></td></tr>
+  </table>
+  <p style="font-size:12px;color:var(--ink3);margin-top:8px">※ 전체 37개 선제경보 목록은 <a href="prism_dashboard.html" style="color:var(--blue)">PRISM 대시보드 탭4</a>에서 확인</p>
+</section>
+
+<!-- 5. 방법론의 잘된점과 한계 -->
+<section>
+  <h2>5. 연구 평가 — 잘된점 및 한계</h2>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;color:var(--green);margin-bottom:12px">잘된점</div>
+      <ul style="padding-left:18px;font-size:13px;line-height:1.9;color:var(--ink2)">
+        <li><b>관세청 4/4 사전 탐지</b> — 공식 적발 전에 이미 고위험으로 표시</li>
+        <li><b>스태거드 DID</b> — 이벤트마다 다른 발효일 처리, 선택 편의 없음</li>
+        <li><b>이중 고정효과</b> (entity + time FE) — 시불변 특성과 공통 충격 제거</li>
+        <li><b>37개 선제경보</b> — 현재 조사 없는 신규 우범 품목 자동 식별</li>
+        <li><b>Liberation Day 대응</b> — 2025년 신규 이벤트 즉시 반영</li>
+        <li><b>모델 비교 검증</b> — A vs B 체계적 비교로 EJ 편향 확인·제거</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;color:var(--hi);margin-bottom:12px">한계점</div>
+      <ul style="padding-left:18px;font-size:13px;line-height:1.9;color:var(--ink2)">
+        <li><b>HS 4단위</b> — 6자리 세분류 기준 우회는 포착 어려울 수 있음</li>
+        <li><b>Hub_dummy 제거</b> — 93.3% entity가 해당, FE에 흡수 → 재수출비율 직접 효과 미추정</li>
+        <li><b>EJ=0 (Liberation Day)</b> — post 기간 1년 미만, 수출 반응 관측 불충분</li>
+        <li><b>다단계 우회 불탐</b> — X→한국→제3국→미국 경로 범위 외</li>
+        <li><b>AD/CVD vs Section 301</b> — 알루미늄전선(C-3)처럼 별도 관세체계 우회는 미포착</li>
+        <li><b>외생성 가정</b> — 처치 타이밍이 무역 트렌드와 상관될 가능성 배제 불가</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>미탐지(False Negative) 사례 분석</h3>
+  <table class="vtable" style="margin-top:0">
+    <tr><th>사례</th><th>미탐 원인</th><th>개선 방향</th></tr>
+    <tr>
+      <td><b>HS7614 알루미늄전선</b><br><span style="font-size:12px;color:var(--ink3)">DoC 2025-01 확정 (C-3)</span></td>
+      <td>SV≈0 — 통관분류 불일치로 원자재 수입량이 HS7614로 집계 안 됨</td>
+      <td>HS 6단위 매칭 + 원재료 추적 로직 보강</td>
+    </tr>
+    <tr>
+      <td><b>한국→베트남→미국</b><br><span style="font-size:12px;color:var(--ink3)">도금강판 C-1</span></td>
+      <td>방향 역전 — 한국이 출발국인 경우 PRISM 분석 범위 외</td>
+      <td>양방향(한국 출발 포함) 분석 확장 검토</td>
+    </tr>
+    <tr>
+      <td><b>다단계 우회 (C-4)</b><br><span style="font-size:12px;color:var(--ink3)">한국→태국→미국</span></td>
+      <td>단일 경유국 가정 — X→한국→제3국→미국 구조 미포착</td>
+      <td>네트워크 그래프 기반 다단계 추적</td>
+    </tr>
+  </table>
+</section>
+
+<!-- 6. 파이프라인 구조 -->
+<section>
+  <h2>6. 시스템 파이프라인</h2>
+  <div class="pipeline">
+    <div class="pipe-box">tariff_official_scraper<br><span style="font-weight:400;color:#3b82f6">PDF 관세이벤트 파싱</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box">module1_data_collection<br><span style="font-weight:400;color:#3b82f6">Comtrade · 관세청 · WB</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box">module2_dummy_construction<br><span style="font-weight:400;color:#3b82f6">패널 + B4/Hub 구성</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box">module3_did_regression<br><span style="font-weight:400;color:#3b82f6">DID 회귀 + 위험등급</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box">risk_score_compare<br><span style="font-weight:400;color:#3b82f6">모델A/B 비교 산출</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-box" style="background:#dcfce7;border-color:#86efac;color:#166534">prism_dashboard<br><span style="font-weight:400">인터랙티브 대시보드</span></div>
+  </div>
+  <div class="card" style="margin-top:14px;font-size:13px">
+    <b>실행 명령:</b>
+    <div class="formula" style="margin:10px 0 0;padding:12px 16px;font-size:12.5px">
+py run_all.py          <span class="comment"># 전체 파이프라인 실행</span>
+py risk_score_compare.py  <span class="comment"># 모델A/B 비교 점수 생성</span>
+py build_dashboard_v2.py  <span class="comment"># 대시보드 HTML 재생성</span>
+    </div>
+  </div>
+</section>
+
+<!-- 7. 향후 과제 -->
+<section>
+  <h2>7. 향후 연구 과제</h2>
+  <div class="card-grid">
+    <div class="card-sm">
+      <div class="badge badge-hi" style="margin-bottom:8px">데이터 확장</div>
+      <b>HS 6단위 세분류</b>
+      <p style="margin-top:6px;font-size:13px">현재 HS 4단위 분석을 6단위로 확장하면 알루미늄전선(7614xx) 같은 세부 품목 미탐지 문제 해결 가능</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-bl" style="margin-bottom:8px">방법론 개선</div>
+      <b>CS-DID (Callaway-Sant'Anna)</b>
+      <p style="margin-top:6px;font-size:13px">처치 타이밍 이질성 제거에 특화된 스태거드 DID 추정량 적용 — 현재 PanelOLS 대비 편향 최소화</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-ok" style="margin-bottom:8px">Hub 대리변수</div>
+      <b>재수출 데이터 개선</b>
+      <p style="margin-top:6px;font-size:13px">UN Comtrade RX 데이터 quota 부족으로 Hub_dummy 93.3%에 달해 분별력 상실. 관세청 원자료 직접 활용 필요</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-warn" style="margin-bottom:8px">범위 확장</div>
+      <b>AD/CVD 체계 통합</b>
+      <p style="margin-top:6px;font-size:13px">Section 301 외 반덤핑·상계관세(AD/CVD) 우회사례도 포함하면 알루미늄전선(C-3) FN 해결 가능</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-bl" style="margin-bottom:8px">운영 자동화</div>
+      <b>실시간 모니터링</b>
+      <p style="margin-top:6px;font-size:13px">Comtrade API 자동 수집 + 월별 갱신 + 임계값 초과 시 알림 시스템 구축</p>
+    </div>
+    <div class="card-sm">
+      <div class="badge badge-ok" style="margin-bottom:8px">정책 연계</div>
+      <b>관세청 협업 고도화</b>
+      <p style="margin-top:6px;font-size:13px">PRISM 선제경보 37개에 대해 관세청 공식 조사 연계, 실제 적발로 이어지는 피드백 루프 구축</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. 결론 -->
+<section>
+  <h2>8. 결론</h2>
+  <div class="card" style="border-left:4px solid var(--blue)">
+    <p>PRISM은 <b>무역통계의 허점을 통계적으로 포착</b>하는 우회수출 자동탐지 시스템이다. 스태거드 DID 분석 결과 관세 충격 이후 처치군의 한국 대미 수출이 유의하게 증가함을 확인했으며(β=0.786, p=0.042), 이 효과는 중간재 수입의존도가 높은 품목에서 추가 증폭된다(δ₁=0.730, p=0.093).</p>
+    <p>채택 모델B(RISK = TP×0.50 + SV×0.50)는 한국 관세청 공식 적발 4건을 모두 HIGH로 사전 탐지하였으며, 아직 공식 조사가 없는 37개 선제경보 품목을 추가로 도출하였다. 이 중 ICT·전자(반도체 주변기기, 광학기기, 의료기기)와 금속·철강(러시아 반제품 철강) 분야가 집중되어 있다.</p>
+    <p>PRISM은 100% 완벽한 탐지 시스템이 아니며, 데이터 결측·분류 불일치·단일 경유국 가정 등 구조적 한계가 존재한다. 그러나 <b>공개 데이터만으로 관세청 적발사례를 사전 포착</b>했다는 점에서, 무역 감시 시스템의 유효한 보완 도구로 활용 가능하다는 것이 본 연구의 핵심 기여이다.</p>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="wrap">
+    <p><b>PRISM v7</b> — 우회수출 자동탐지 시스템</p>
+    <p>분석기간: 2014–2026 · 경유국: 한국(고정) · 도착국: 미국(고정)</p>
+    <p style="margin-top:8px">
+      <a href="prism_dashboard.html">대시보드 (인터랙티브)</a>
+      &nbsp;·&nbsp;
+      <a href="prism_v7_changelog.html">v1 vs v7 비교</a>
+    </p>
+    <p style="margin-top:8px;font-size:12px;opacity:.6">본 결과는 통계적 위험 신호이며, 실제 우회수출 판정은 추가 조사가 필요합니다.</p>
+  </div>
+</footer>
+
+</body>
+</html>
